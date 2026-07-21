@@ -1,0 +1,12 @@
+{
+  "name": "cloud-wan-simulator",
+  "description": "AWS Cloud WAN network topology builder — design hybrid architectures with segments, DX Gateway attachments, VPC attachments, BGP path selection, failover simulation, and routing policies.",
+  "instructions": "agent.md",
+  "context": [
+    {
+      "name": "Cloud WAN Routing Policy Scenarios",
+      "description": "Three real-world routing policy scenarios: TGW route filtering, multi-DC local preference steering, and ASN conflict resolution.",
+      "file": "scenarios.md"
+    }
+  ]
+}

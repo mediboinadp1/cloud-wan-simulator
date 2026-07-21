@@ -1,0 +1,101 @@
+{
+  "version": "2025.11",
+  "core-network-configuration": {
+    "vpn-ecmp-support": true,
+    "asn-ranges": [
+      "64512-64520"
+    ],
+    "inside-cidr-blocks": [
+      "10.255.0.0/16"
+    ],
+    "edge-locations": [
+      { "location": "us-east-1", "asn": 64512 },
+      { "location": "eu-central-1", "asn": 64514 },
+      { "location": "ap-southeast-1", "asn": 64515 }
+    ]
+  },
+  "segments": [
+    {
+      "name": "production",
+      "description": "Production segment - VPC attachments across all regions",
+      "require-attachment-acceptance": true,
+      "isolate-attachments": false,
+      "edge-locations": ["us-east-1", "eu-central-1", "ap-southeast-1"]
+    },
+    {
+      "name": "hybrid",
+      "description": "Hybrid segment - Single DX Gateway attachment for on-premises connectivity to all 3 DCs",
+      "require-attachment-acceptance": true,
+      "isolate-attachments": false,
+      "edge-locations": ["us-east-1", "eu-central-1", "ap-southeast-1"]
+    }
+  ],
+  "segment-actions": [
+    {
+      "action": "share",
+      "mode": "attachment-route",
+      "segment": "hybrid",
+      "share-with": ["production"]
+    },
+    {
+      "action": "share",
+      "mode": "attachment-route",
+      "segment": "production",
+      "share-with": ["hybrid"]
+    }
+  ],
+  "attachment-policies": [
+    {
+      "rule-number": 100,
+      "conditions": [
+        { "type": "tag-value", "operator": "equals", "key": "Environment", "value": "prod" }
+      ],
+      "action": { "association-method": "constant", "segment": "production" }
+    },
+    {
+      "rule-number": 200,
+      "conditions": [
+        { "type": "tag-value", "operator": "equals", "key": "Environment", "value": "hybrid" }
+      ],
+      "action": { "association-method": "constant", "segment": "hybrid" }
+    }
+  ],
+  "network-function-groups": [],
+  "dxgw-configuration": {
+    "_comment": "Single DXGW topology — one DX Gateway serves all 3 data centers via Transit VIFs at regional colos",
+    "dxgw": {
+      "name": "DXGW-64520",
+      "asn": 64520,
+      "type": "Global",
+      "dx-cne-associations": ["us-east-1", "eu-central-1", "ap-southeast-1"],
+      "description": "Single DXGW attached to Hybrid segment, associated with all CNEs. All DCs connect through their local colos to this DXGW."
+    },
+    "transit-vifs": [
+      { "dc": "DC1", "colo": "Equinix DC2", "region": "us-east-1", "router": "Rtr-DC1-A" },
+      { "dc": "DC1", "colo": "CoreSite VA1", "region": "us-east-1", "router": "Rtr-DC1-B" },
+      { "dc": "DC2", "colo": "Equinix FR5", "region": "eu-central-1", "router": "Rtr-DC2-A" },
+      { "dc": "DC2", "colo": "Equinix LD5", "region": "eu-west-2", "router": "Rtr-DC2-B" },
+      { "dc": "DC3", "colo": "Equinix SG1", "region": "ap-southeast-1", "router": "Rtr-DC3-A" },
+      { "dc": "DC3", "colo": "Equinix SG2", "region": "ap-southeast-1", "router": "Rtr-DC3-B" }
+    ]
+  },
+  "topology-notes": {
+    "architecture": "Single DXGW with DX-CNE associations to all edge locations",
+    "routing": "All DC prefixes learned by the single DXGW and propagated to all CNEs. MED used by AWS to indicate nearest colo per prefix.",
+    "ecmp": "Traffic to a DC uses ECMP between Router A and Router B (two Transit VIFs per DC)",
+    "failover": "If both DX circuits to a DC fail, traffic routes via MPLS backbone through another DC's routers",
+    "trade-offs": {
+      "pros": [
+        "Simpler management — one DXGW to configure",
+        "Single attachment to Cloud WAN Hybrid segment",
+        "All DCs reachable through one logical gateway"
+      ],
+      "cons": [
+        "Single point of management (DXGW is a logical construct, not a failure domain)",
+        "Less granular routing policy control per DC (all routes enter through same attachment)",
+        "200 route limit on DXGW shared across all DCs",
+        "Cannot apply different routing policies per DC at the DXGW attachment level"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Cloud WAN + DX Network Simulator</title>
+<style>
+:root{--f:'Amazon Ember',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;--fm:ui-monospace,'SF Mono','Cascadia Code',Consolas,monospace;--bg:#2d3748;--s:#354259;--s2:#3d4f66;--s3:#4a5d73;--b:rgba(255,255,255,0.12);--bb:rgba(255,255,255,0.22);--t:#f7fafc;--td:#cbd5e0;--a:#63b3ed;--g:#48bb78;--o:#ecc94b;--r:#fc8181;--p:#b794f4;--tl:#4fd1c5;--pk:#f687b3;--grid:rgba(255,255,255,0.05);--node-text:#fff}
+.light{--bg:#e8ecf2;--s:#f8f9fb;--s2:#e0e5ed;--s3:#c9d1dc;--b:rgba(0,0,0,0.12);--bb:rgba(0,0,0,0.22);--t:#111827;--td:#3d4a5c;--grid:rgba(0,0,0,0.06);--node-text:#fff}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--t);font-family:var(--f);display:flex;height:100vh;overflow:hidden}
+#sidebar{width:260px;min-width:160px;max-width:400px;background:var(--s);padding:12px;overflow-y:auto;border-right:1px solid var(--b);display:flex;flex-direction:column;gap:4px;resize:horizontal;overflow-x:hidden}
+#sidebar::-webkit-scrollbar{width:3px}#sidebar::-webkit-scrollbar-thumb{background:var(--s3)}
+.st{font-family:var(--fm);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;color:var(--td);margin:8px 0 4px}
+.btn{display:block;width:100%;padding:6px 10px;border:1px solid var(--b);border-radius:5px;cursor:pointer;font-size:10px;font-family:var(--fm);color:var(--t);background:var(--s2);transition:all .15s;text-align:left}
+.btn:hover{border-color:var(--a)}
+.btn-g{border-color:var(--g);color:var(--g);background:rgba(63,185,80,0.08)}.btn-g:hover{background:rgba(63,185,80,0.15)}
+.btn-r{border-color:var(--r);color:var(--r);background:rgba(248,81,73,0.08)}.btn-r:hover{background:rgba(248,81,73,0.15)}
+.btn-a{border-color:var(--a);color:var(--a);background:rgba(88,166,255,0.08)}.btn-a:hover{background:rgba(88,166,255,0.15)}
+.btn-o{border-color:var(--o);color:var(--o);background:rgba(210,153,34,0.08)}.btn-o:hover{background:rgba(210,153,34,0.15)}
+.btn-p{border-color:var(--p);color:var(--p);background:rgba(167,139,250,0.08)}.btn-p:hover{background:rgba(167,139,250,0.15)}
+.btn-tl{border-color:var(--tl);color:var(--tl);background:rgba(57,210,192,0.08)}.btn-tl:hover{background:rgba(57,210,192,0.15)}
+#main{flex:1;display:flex;flex-direction:column;position:relative}
+canvas{flex:1;display:block;min-height:0}
+#log{height:100px;min-height:80px;background:var(--s);border-top:1px solid var(--b);padding:8px 12px;overflow-y:auto;font-family:var(--fm);font-size:10px;line-height:1.7}
+#log::-webkit-scrollbar{width:3px}#log::-webkit-scrollbar-thumb{background:var(--s3)}
+.l-ok{color:var(--g)}.l-fail{color:var(--r)}.l-info{color:var(--a)}.l-warn{color:var(--o)}
+#status{position:absolute;bottom:138px;left:8px;font-family:var(--fm);font-size:9px;color:var(--td);background:var(--s);padding:3px 8px;border-radius:4px;border:1px solid var(--b)}
+#cmd-bar{display:flex;gap:4px;padding:6px 12px;background:var(--s);border-top:1px solid var(--b)}
+#cmd-bar input{flex:1;padding:6px 10px;border-radius:5px;border:1px solid var(--bb);background:var(--s2);color:var(--t);font-family:var(--fm);font-size:11px}
+#cmd-bar input:focus{outline:none;border-color:var(--a)}
+#cmd-bar button{padding:4px 12px;border:1px solid var(--a);border-radius:5px;background:rgba(88,166,255,0.1);color:var(--a);cursor:pointer;font-size:12px;font-family:var(--fm)}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center}
+#modal.show{display:flex}
+.modal-box{background:var(--s);border:1px solid var(--bb);border-radius:10px;padding:16px;min-width:320px;max-width:400px}
+.modal-box h3{font-size:13px;color:var(--a);margin-bottom:10px;font-family:var(--fm)}
+.modal-box label{display:block;font-size:10px;color:var(--td);font-family:var(--fm);margin:6px 0 2px}
+.modal-box input,.modal-box select{width:100%;padding:5px 8px;border-radius:4px;border:1px solid var(--b);background:var(--s2);color:var(--t);font-family:var(--fm);font-size:11px}
+.modal-box input:focus,.modal-box select:focus{outline:none;border-color:var(--a)}
+.modal-btns{display:flex;gap:6px;margin-top:12px}
+.modal-btns button{flex:1;padding:6px;border:none;border-radius:4px;cursor:pointer;font-size:10px;font-family:var(--fm)}
+.mb-ok{background:var(--a);color:#000}.mb-cancel{background:var(--s3);color:var(--t)}
+.legend{font-size:9px;margin-top:auto;padding-top:8px;border-top:1px solid var(--b)}
+.legend div{display:flex;align-items:center;gap:5px;margin:2px 0}
+.legend span{width:8px;height:8px;border-radius:50%;display:inline-block}
+.leg-line{width:16px;height:2px;display:inline-block;border-radius:1px}
+</style>
+</head>
+<body class="light">
+<div id="sidebar">
+<div style="font-size:14px;font-weight:700;color:var(--a);margin-bottom:4px">☁️ Cloud WAN Simulator</div>
+<div style="font-size:9px;color:var(--td);margin-bottom:8px;font-family:var(--fm)">Build topology → Connect → Test flows</div>
+<div class="st">Components</div>
+<button class="btn btn-g" onclick="dcActions()">⚙ Data Center</button>
+<button class="btn btn-a" onclick="regionActions()">⚙ AWS Region</button>
+<button class="btn btn-tl" onclick="compActions('vpc')">⚙ VPC</button>
+<button class="btn btn-g" onclick="compActions('tgw')">⚙ Transit Gateway</button>
+<button class="btn btn-p" onclick="compActions('dxgw')">⚙ DX Gateway</button>
+<button class="btn" onclick="compActions('colo')" style="border-color:#0073BB;color:#0073BB;background:rgba(0,115,187,0.08)">⚙ AWS Co-Lo</button>
+<button class="btn" onclick="compActions('cne')" style="border-color:#ff7043;color:#ff7043">⚙ Core Network Edge</button>
+<button class="btn btn-o" onclick="compActions('cwan')">⚙ Cloud WAN Core</button>
+<button class="btn" onclick="compActions('segment')" style="border-color:#38a169;color:#38a169;background:rgba(56,161,105,0.08)">⚙ Segment</button>
+<div class="st">Connections</div>
+<button class="btn" onclick="linkActions('dx')" style="border-color:#ff9800;color:#ff9800">⚙ DX Circuit</button>
+<button class="btn" onclick="linkActions('vpn')" style="border-color:var(--r);color:var(--r)">⚙ VPN Tunnel</button>
+<button class="btn" onclick="linkActions('tgw-a')" style="border-color:var(--g);color:var(--g)">⚙ TGW Attachment</button>
+<button class="btn" onclick="linkActions('wan')" style="border-color:var(--tl);color:var(--tl)">⚙ WAN Attachment</button>
+<button class="btn" onclick="linkActions('peer')" style="border-color:var(--td);color:var(--td)">⚙ Peering</button>
+<button class="btn" onclick="mplsActions()" style="border-color:#e040fb;color:#e040fb">⚙ MPLS</button>
+<div class="st">Actions</div>
+<button class="btn btn-a" onclick="testFlow()">▶ Test Data Flow</button>
+<button class="btn btn-r" onclick="stopFlows()">⏹ Stop Flows</button>
+<button class="btn" onclick="simulateFailover()" style="border-color:#f85149;color:#f85149;background:rgba(248,81,73,0.08)">⚡ Simulate Failover Scenarios</button>
+<button class="btn" onclick="mplsFailover()" style="border-color:#e040fb;color:#e040fb;background:rgba(224,64,251,0.08)">⚡ MPLS Failover</button>
+<button class="btn" onclick="bgpSimPanel()" style="border-color:#00e676;color:#00e676;background:rgba(0,230,118,0.08)">🔀 BGP Path Selection Sim</button>
+<div id="bgp-sidebar" style="display:none;margin-top:4px;padding:6px;border:1px solid rgba(0,230,118,0.3);border-radius:6px;background:rgba(0,230,118,0.04)">
+<div class="st" style="color:#00e676;margin:0 0 4px">BGP Path Selection</div>
+<div style="font-size:8px;color:var(--td);margin-bottom:4px">Priority order (top wins first)</div>
+<table style="width:100%;font-size:8px;font-family:var(--fm);border-collapse:collapse">
+<tr style="color:var(--td)"><td style="padding:1px 2px">P1</td><td>Longest Prefix</td><td style="text-align:right">longer wins</td></tr>
+<tr style="color:var(--g)"><td style="padding:1px 2px">P2</td><td>Local Preference</td><td style="text-align:right">higher wins</td></tr>
+<tr style="color:var(--o)"><td style="padding:1px 2px">P3</td><td>BGP Communities</td><td style="text-align:right">7224:7300 wins</td></tr>
+<tr style="color:var(--a)"><td style="padding:1px 2px">P4</td><td>AS_PATH Length</td><td style="text-align:right">shorter wins</td></tr>
+<tr style="color:var(--tl)"><td style="padding:1px 2px">P5</td><td>AWS Cost (hops)</td><td style="text-align:right">fewer wins</td></tr>
+<tr style="color:var(--g)"><td style="padding:1px 2px">—</td><td>All Equal → ECMP</td><td style="text-align:right">load balance</td></tr>
+</table>
+<div style="margin-top:6px;border-top:1px solid var(--b);padding-top:4px">
+<div style="font-size:8px;font-weight:700;color:var(--td);margin-bottom:3px">OUTBOUND (You → AWS)</div>
+<div style="font-size:7px;color:var(--td)">Your lever: <span style="color:var(--g)">Local Pref</span> (P2)</div>
+<div style="font-size:8px;font-weight:700;color:var(--td);margin:4px 0 3px">RETURN (AWS → You)</div>
+<div style="font-size:7px;color:var(--td)">Your levers: <span style="color:var(--a)">Prefix length</span>, <span style="color:var(--a)">AS_PATH prepend</span>, <span style="color:var(--o)">MED</span></div>
+</div>
+<div style="margin-top:6px;border-top:1px solid var(--b);padding-top:4px">
+<div style="font-size:8px;font-weight:700;color:var(--td);margin-bottom:3px">AWS DX Scenarios</div>
+<button class="btn" onclick="bgpDxPreset('active-passive')" style="font-size:8px;padding:2px 5px;margin:1px 0;border-color:var(--g);color:var(--g)">Active/Passive DX</button>
+<button class="btn" onclick="bgpDxPreset('active-active')" style="font-size:8px;padding:2px 5px;margin:1px 0;border-color:var(--a);color:var(--a)">Active/Active DX</button>
+<button class="btn" onclick="bgpDxPreset('dx-over-vpn')" style="font-size:8px;padding:2px 5px;margin:1px 0;border-color:var(--o);color:var(--o)">DX Preferred > VPN</button>
+<button class="btn" onclick="bgpDxPreset('multi-region')" style="font-size:8px;padding:2px 5px;margin:1px 0;border-color:var(--p);color:var(--p)">Multi-Region DXGW</button>
+</div>
+<div style="margin-top:6px;border-top:1px solid var(--b);padding-top:4px">
+<div style="font-size:8px;font-weight:700;color:var(--td);margin-bottom:3px">AWS BGP Info</div>
+<div style="font-size:7px;color:var(--td)">• AWS AS: 7224 (public) / 64512 (private)</div>
+<div style="font-size:7px;color:var(--td)">• Max prefixes: 100 (private VIF), 1000 (transit VIF)</div>
+<div style="font-size:7px;color:var(--td)">• Communities: 7224:9100 (local), 9200 (continent), 9300 (global)</div>
+<div style="font-size:7px;color:var(--td)">• BFD: &lt;1s failover vs ~90s BGP holddown</div>
+<div style="font-size:7px;color:var(--td)">• DXGW: BGP reflector, 200 routes, no transit</div>
+<div style="font-size:7px;color:var(--r)">• ⚠ More specific prefix ALWAYS wins over all BGP PAs</div>
+</div>
+<div style="margin-top:6px;border-top:1px solid var(--b);padding-top:4px">
+<div style="font-size:8px;font-weight:700;color:var(--td);margin-bottom:3px">VIF Types (DX)</div>
+<div style="font-size:7px;color:var(--td)">• PrivateVIF → VGW/DXGW (LP, AS_PATH, MED)</div>
+<div style="font-size:7px;color:var(--td)">• TransitVIF → DXGW (LP, AS_PATH, MED)</div>
+<div style="font-size:7px;color:var(--td)">• PublicVIF → Account (AS_PATH only, public ASN)</div>
+</div>
+</div>
+<button class="btn" onclick="toggleBgpSidebar()" style="border-color:#00e676;color:#00e676;font-size:8px;padding:3px 6px;margin-top:2px">▼ BGP Reference Panel</button>
+<button class="btn btn-r" onclick="toggleDel()">🗑 Delete Mode</button>
+<button class="btn" onclick="resetAll()">↺ Reset</button>
+<button class="btn btn-o" onclick="showPresets()">⚡ Load Architecture Pattern</button>
+<button class="btn" onclick="toggleTheme()">🌓 Light / Dark</button>
+<div class="legend">
+<div class="st">Legend</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> Data Center</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> AWS Region</div>
+<div><span style="background:#8C4FFF;border-radius:3px"></span> VPC</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> Transit GW</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> DX Gateway</div>
+<div><span style="background:#0073BB;border-radius:3px"></span> AWS Co-Lo</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> Core Network Edge</div>
+<div><span style="background:#E7157B;border-radius:3px"></span> Cloud WAN</div>
+<div><span style="background:#38a169;border-radius:3px"></span> Segment</div>
+<div style="margin-top:4px"><span class="leg-line" style="background:#ff9800"></span> DX</div>
+<div><span class="leg-line" style="background:var(--r);border-style:dashed"></span> VPN</div>
+<div><span class="leg-line" style="background:var(--g)"></span> TGW-A</div>
+<div><span class="leg-line" style="background:var(--tl)"></span> WAN</div>
+<div><span class="leg-line" style="background:var(--td)"></span> Peer</div>
+<div><span class="leg-line" style="background:#e040fb"></span> MPLS</div>
+</div>
+</div>
+<div id="main">
+<canvas id="c"></canvas>
+<div id="status">Ready</div>
+<div id="cmd-bar"><input id="cmd" type="text" placeholder="Type command: add vpc prod in us-east-1, connect DC-1 to DXGW, test flow DC-1 to VPC-Prod, load pattern..." autocomplete="off"><button onclick="execCmd()">⏎</button></div>
+<div id="log"><span class="l-info">Cloud WAN + DX Simulator ready. Type commands or use sidebar buttons.</span></div>
+</div>
+<div id="modal"><div class="modal-box" id="mbox"></div></div>
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d'),LOG=document.getElementById('log'),STAT=document.getElementById('status');
+let W,H;function resize(){W=C.width=C.offsetWidth;H=C.height=C.offsetHeight}window.addEventListener('resize',resize);resize();
+
+const NT={dc:{color:'#E7157B',r:28,icon:'🏢',label:'Data Center'},region:{color:'#E7157B',r:26,icon:'☁️',label:'Region'},vpc:{color:'#8C4FFF',r:22,icon:'🔲',label:'VPC'},tgw:{color:'#E7157B',r:22,icon:'◆',label:'TGW'},dxgw:{color:'#E7157B',r:22,icon:'⚡',label:'DXGW'},cne:{color:'#E7157B',r:20,icon:'⬡',label:'Core Network Edge'},cwan:{color:'#E7157B',r:30,icon:'🌐',label:'CloudWAN'},colo:{color:'#0073BB',r:24,icon:'🏭',label:'AWS Co-Lo'},segment:{color:'#38a169',r:22,icon:'▬',label:'Segment'}};
+
+// AWS icon SVGs as data URIs — official service icon shapes & colors
+const AWS_ICONS={};
+(function buildIcons(){
+  const mk=(bg,paths)=>{
+    const s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="12" fill="${bg}"/>${paths}</svg>`;
+    const img=new Image();img.src='data:image/svg+xml;base64,'+btoa(s);return img;
+  };
+
+  // Data Center — server rack icon (Networking category, pink #E7157B)
+  AWS_ICONS.dc=mk('#E7157B',`
+    <rect x="18" y="14" width="44" height="10" rx="2" fill="#fff" opacity=".95"/>
+    <rect x="18" y="28" width="44" height="10" rx="2" fill="#fff" opacity=".95"/>
+    <rect x="18" y="42" width="44" height="10" rx="2" fill="#fff" opacity=".95"/>
+    <rect x="18" y="56" width="44" height="10" rx="2" fill="#fff" opacity=".95"/>
+    <circle cx="55" cy="19" r="2.5" fill="#E7157B"/><circle cx="55" cy="33" r="2.5" fill="#E7157B"/>
+    <circle cx="55" cy="47" r="2.5" fill="#E7157B"/><circle cx="55" cy="61" r="2.5" fill="#E7157B"/>
+    <rect x="22" y="17" width="18" height="4" rx="1" fill="#E7157B" opacity=".6"/>
+    <rect x="22" y="31" width="14" height="4" rx="1" fill="#E7157B" opacity=".6"/>
+    <rect x="22" y="45" width="20" height="4" rx="1" fill="#E7157B" opacity=".6"/>
+    <rect x="22" y="59" width="16" height="4" rx="1" fill="#E7157B" opacity=".6"/>
+  `);
+
+  // AWS Region — globe/cloud icon
+  AWS_ICONS.region=mk('#E7157B',`
+    <circle cx="40" cy="40" r="24" fill="none" stroke="#fff" stroke-width="3"/>
+    <ellipse cx="40" cy="40" rx="12" ry="24" fill="none" stroke="#fff" stroke-width="2"/>
+    <line x1="16" y1="40" x2="64" y2="40" stroke="#fff" stroke-width="2"/>
+    <line x1="19" y1="28" x2="61" y2="28" stroke="#fff" stroke-width="1.5"/>
+    <line x1="19" y1="52" x2="61" y2="52" stroke="#fff" stroke-width="1.5"/>
+  `);
+
+  // VPC — Virtual Private Cloud (purple #8C4FFF)
+  AWS_ICONS.vpc=mk('#8C4FFF',`
+    <rect x="12" y="18" width="56" height="44" rx="4" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6,3"/>
+    <rect x="22" y="28" width="16" height="12" rx="2" fill="#fff" opacity=".9"/>
+    <rect x="42" y="28" width="16" height="12" rx="2" fill="#fff" opacity=".9"/>
+    <rect x="22" y="44" width="16" height="12" rx="2" fill="#fff" opacity=".9"/>
+    <rect x="42" y="44" width="16" height="12" rx="2" fill="#fff" opacity=".9"/>
+  `);
+
+  // Transit Gateway — hub/spoke (pink)
+  AWS_ICONS.tgw=mk('#E7157B',`
+    <circle cx="40" cy="40" r="10" fill="#fff"/>
+    <line x1="40" y1="30" x2="40" y2="14" stroke="#fff" stroke-width="3"/>
+    <line x1="40" y1="50" x2="40" y2="66" stroke="#fff" stroke-width="3"/>
+    <line x1="30" y1="40" x2="14" y2="40" stroke="#fff" stroke-width="3"/>
+    <line x1="50" y1="40" x2="66" y2="40" stroke="#fff" stroke-width="3"/>
+    <line x1="33" y1="33" x2="21" y2="21" stroke="#fff" stroke-width="2.5"/>
+    <line x1="47" y1="33" x2="59" y2="21" stroke="#fff" stroke-width="2.5"/>
+    <line x1="33" y1="47" x2="21" y2="59" stroke="#fff" stroke-width="2.5"/>
+    <line x1="47" y1="47" x2="59" y2="59" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="40" cy="40" r="6" fill="#E7157B"/>
+  `);
+
+  // DX Gateway — Direct Connect (pink, lightning bolt)
+  AWS_ICONS.dxgw=mk('#E7157B',`
+    <rect x="14" y="14" width="24" height="52" rx="4" fill="#fff" opacity=".15"/>
+    <rect x="42" y="14" width="24" height="52" rx="4" fill="#fff" opacity=".15"/>
+    <rect x="16" y="16" width="20" height="48" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+    <rect x="44" y="16" width="20" height="48" rx="3" fill="none" stroke="#fff" stroke-width="2"/>
+    <line x1="36" y1="30" x2="44" y2="30" stroke="#fff" stroke-width="2.5"/>
+    <line x1="36" y1="40" x2="44" y2="40" stroke="#fff" stroke-width="2.5"/>
+    <line x1="36" y1="50" x2="44" y2="50" stroke="#fff" stroke-width="2.5"/>
+    <polygon points="26,24 22,42 28,42 24,56 34,36 28,36 32,24" fill="#fff"/>
+  `);
+
+  // Core Network Edge — Cloud WAN CNE
+  AWS_ICONS.cne=mk('#E7157B',`
+    <polygon points="40,10 68,26 68,54 40,70 12,54 12,26" fill="none" stroke="#fff" stroke-width="3"/>
+    <circle cx="40" cy="40" r="8" fill="#fff"/>
+    <line x1="40" y1="32" x2="40" y2="18" stroke="#fff" stroke-width="2"/>
+    <line x1="40" y1="48" x2="40" y2="62" stroke="#fff" stroke-width="2"/>
+    <line x1="33" y1="36" x2="21" y2="29" stroke="#fff" stroke-width="2"/>
+    <line x1="47" y1="36" x2="59" y2="29" stroke="#fff" stroke-width="2"/>
+    <line x1="33" y1="44" x2="21" y2="51" stroke="#fff" stroke-width="2"/>
+    <line x1="47" y1="44" x2="59" y2="51" stroke="#fff" stroke-width="2"/>
+  `);
+
+  // Cloud WAN Core — network mesh
+  AWS_ICONS.cwan=mk('#E7157B',`
+    <circle cx="40" cy="40" r="26" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <circle cx="40" cy="40" r="10" fill="#fff" opacity=".2"/>
+    <circle cx="40" cy="40" r="4" fill="#fff"/>
+    <circle cx="40" cy="16" r="4" fill="#fff"/>
+    <circle cx="40" cy="64" r="4" fill="#fff"/>
+    <circle cx="16" cy="40" r="4" fill="#fff"/>
+    <circle cx="64" cy="40" r="4" fill="#fff"/>
+    <circle cx="22" cy="22" r="4" fill="#fff"/>
+    <circle cx="58" cy="22" r="4" fill="#fff"/>
+    <circle cx="22" cy="58" r="4" fill="#fff"/>
+    <circle cx="58" cy="58" r="4" fill="#fff"/>
+    <line x1="40" y1="36" x2="40" y2="20" stroke="#fff" stroke-width="1.5"/>
+    <line x1="40" y1="44" x2="40" y2="60" stroke="#fff" stroke-width="1.5"/>
+    <line x1="36" y1="40" x2="20" y2="40" stroke="#fff" stroke-width="1.5"/>
+    <line x1="44" y1="40" x2="60" y2="40" stroke="#fff" stroke-width="1.5"/>
+    <line x1="37" y1="37" x2="25" y2="25" stroke="#fff" stroke-width="1.5"/>
+    <line x1="43" y1="37" x2="55" y2="25" stroke="#fff" stroke-width="1.5"/>
+    <line x1="37" y1="43" x2="25" y2="55" stroke="#fff" stroke-width="1.5"/>
+    <line x1="43" y1="43" x2="55" y2="55" stroke="#fff" stroke-width="1.5"/>
+  `);
+
+  // AWS Co-Location — building with AWS logo mark (blue #0073BB)
+  AWS_ICONS.colo=mk('#0073BB',`
+    <rect x="14" y="22" width="52" height="42" rx="3" fill="#fff" opacity=".15"/>
+    <rect x="14" y="22" width="52" height="42" rx="3" fill="none" stroke="#fff" stroke-width="2.5"/>
+    <rect x="22" y="30" width="10" height="10" rx="1" fill="#fff" opacity=".9"/>
+    <rect x="35" y="30" width="10" height="10" rx="1" fill="#fff" opacity=".9"/>
+    <rect x="48" y="30" width="10" height="10" rx="1" fill="#fff" opacity=".9"/>
+    <rect x="22" y="44" width="10" height="10" rx="1" fill="#fff" opacity=".9"/>
+    <rect x="48" y="44" width="10" height="10" rx="1" fill="#fff" opacity=".9"/>
+    <rect x="33" y="44" width="14" height="20" rx="1" fill="#fff" opacity=".9"/>
+    <polygon points="10,22 40,10 70,22" fill="#fff" opacity=".9"/>
+    <rect x="28" y="12" width="4" height="6" rx="1" fill="#0073BB"/>
+    <rect x="48" y="12" width="4" height="6" rx="1" fill="#0073BB"/>
+  `);
+
+  // Segment — layered horizontal bars (green #38a169)
+  AWS_ICONS.segment=mk('#38a169',`
+    <rect x="14" y="18" width="52" height="10" rx="4" fill="#fff" opacity=".9"/>
+    <rect x="14" y="32" width="52" height="10" rx="4" fill="#fff" opacity=".9"/>
+    <rect x="14" y="46" width="52" height="10" rx="4" fill="#fff" opacity=".9"/>
+    <rect x="14" y="60" width="52" height="10" rx="4" fill="#fff" opacity=".7"/>
+    <rect x="18" y="21" width="20" height="4" rx="2" fill="#38a169" opacity=".6"/>
+    <rect x="18" y="35" width="16" height="4" rx="2" fill="#38a169" opacity=".6"/>
+    <rect x="18" y="49" width="24" height="4" rx="2" fill="#38a169" opacity=".6"/>
+  `);
+})();
+const EC={dx:'#ff9800',vpn:'#f85149','tgw-a':'#3fb950',wan:'#39d2c0',peer:'#8b949e',mpls:'#e040fb'};
+const EL={dx:'DX',vpn:'VPN','tgw-a':'TGW','wan':'WAN',peer:'Peer',mpls:'MPLS'};
+const REGIONS=['us-east-1','us-east-2','us-west-1','us-west-2','eu-west-1','eu-west-2','eu-central-1','eu-north-1','ap-southeast-1','ap-southeast-2','ap-northeast-1','ap-south-1','sa-east-1','me-south-1','ca-central-1'];
+
+let nodes=[],edges=[],sel=null,drag=null,doff={x:0,y:0},linkMode=null,delMode=false,flows=[],failedEdges=new Set();
+let mplsPriority='secondary'; // 'primary' or 'secondary'
+let failedVersion=0; // increments when failedEdges changes
+
+function addNode(type){
+  const cnt=nodes.filter(n=>n.type===type).length+1;
+  let html=`<h3>Add ${NT[type].label}</h3>`;
+  if(type==='dc')html+=field('Name','m-n',`DC-${cnt}`)+field('Location','m-l','New York');
+  else if(type==='region')html+=`<label>Region</label><select id="m-r">${REGIONS.map(r=>`<option>${r}</option>`).join('')}</select>`;
+  else if(type==='vpc')html+=field('Name','m-n',`VPC-${cnt}`)+field('CIDR','m-c',`10.${cnt}.0.0/16`)+`<label>Region</label><select id="m-r">${REGIONS.map(r=>`<option>${r}</option>`).join('')}</select><label>Segment</label><select id="m-seg"><option value="">None</option><option>production</option><option>development</option><option>shared-services</option><option>security</option></select>`;
+  else if(type==='tgw')html+=field('Name','m-n',`TGW-${cnt}`)+`<label>Region</label><select id="m-r">${REGIONS.map(r=>`<option>${r}</option>`).join('')}</select>`+field('ASN','m-a','64512');
+  else if(type==='dxgw')html+=field('Name','m-n',`DXGW-${cnt}`)+field('ASN','m-a','64512')+`<label>DX-CNE Associations (regions)</label><input id="m-cne" value="us-east-1, us-west-2">`;
+  else if(type==='cne')html+=field('Name','m-n',`CNE-${cnt}`)+`<label>Region</label><select id="m-r">${REGIONS.map(r=>`<option>${r}</option>`).join('')}</select><label>Segments</label><input id="m-s" value="production, security">`;
+  else if(type==='cwan')html+=field('Name','m-n',`CloudWAN-${cnt}`)+field('Segment','m-s','production');
+  else if(type==='colo')html+=field('Name','m-n',`CoLo-${cnt}`)+field('Location','m-l','Equinix DC2');
+  else if(type==='segment')html+=field('Name','m-n',`Segment-${cnt}`)+`<label>Segment Type</label><select id="m-seg-type"><option>prod</option><option>non-prod</option><option>hybrid</option><option>shared</option><option>security</option><option>custom</option></select>`+field('Description','m-d','');
+  html+=`<div class="modal-btns"><button class="mb-ok" onclick="confirmNode('${type}')">Add</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div>`;
+  showM(html);
+}
+function field(l,id,v){return `<label>${l}</label><input id="${id}" value="${v}">`}
+function gv(id){const e=document.getElementById(id);return e?e.value:''}
+function showM(h){document.getElementById('mbox').innerHTML=h;document.getElementById('modal').classList.add('show')}
+function closeM(){document.getElementById('modal').classList.remove('show')}
+
+function confirmNode(type){
+  const n={type,id:Date.now()+Math.random(),x:80+Math.random()*(W-200),y:60+Math.random()*(H-200)};
+  if(type==='dc'){n.name=gv('m-n');n.loc=gv('m-l')}
+  else if(type==='region'){n.name=gv('m-r');n.loc=n.name}
+  else if(type==='vpc'){n.name=gv('m-n');n.cidr=gv('m-c');n.loc=gv('m-r');n.seg=gv('m-seg')||''}
+  else if(type==='tgw'){n.name=gv('m-n');n.loc=gv('m-r');n.asn=gv('m-a')}
+  else if(type==='dxgw'){n.name=gv('m-n');n.asn=gv('m-a');n.loc='Global';n.dxCneAssociations=(document.getElementById('m-cne')?.value||'').split(',').map(s=>s.trim()).filter(Boolean)}
+  else if(type==='cne'){n.name=gv('m-n');n.loc=gv('m-r');n.segment=gv('m-s')}
+  else if(type==='cwan'){n.name=gv('m-n');n.segment=gv('m-s');n.loc='Global'}
+  else if(type==='colo'){n.name=gv('m-n');n.loc=gv('m-l')}
+  else if(type==='segment'){n.name=gv('m-n');n.segType=gv('m-seg-type');n.desc=gv('m-d');n.loc='Global'}
+  nodes.push(n);closeM();log(`Added ${NT[type].label}: ${n.name}`,'info');
+}
+
+function startLink(type){if(!sel){log('Select source node first','fail');return}linkMode=type;log(`Click destination for ${EL[type]} link`,'info');updateStatus()}
+function toggleDel(){delMode=!delMode;log(delMode?'🗑️ Delete mode ON — click nodes/edges':'Delete mode OFF','warn');updateStatus()}
+function updateStatus(){STAT.textContent=delMode?'🗑️ DELETE MODE':linkMode?`🔗 Linking: ${EL[linkMode]}`:`Nodes: ${nodes.length} | Links: ${edges.length} | Policy v${policyVersion}`}
+
+function testFlow(){
+  const eligible=nodes.filter(n=>['dc','region','vpc'].includes(n.type));
+  if(eligible.length<2){log('Need ≥2 endpoints (DC/Region/VPC)','fail');return}
+  const opts=eligible.map(n=>`<option value="${n.id}">${n.name} (${NT[n.type].label})</option>`).join('');
+  showM(`<h3>Test Data Flow</h3><label>Source</label><select id="m-src">${opts}</select><label>Destination</label><select id="m-dst">${opts}</select><div class="modal-btns"><button class="mb-ok" onclick="runFlow()">Simulate</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div>`);
+}
+
+function runFlow(){
+  const sid=+gv('m-src'),did=+gv('m-dst');closeM();
+  if(sid===did){log('Source = Destination','fail');return}
+  
+  // Use BGP path selection (respects LP, communities, AS_PATH) instead of raw link cost
+  initBgpRoutes();
+  const result = bgpBestPath(sid, did, '');
+  if(!result || !result.best){log(`❌ NO PATH: ${nodes.find(n=>n.id===sid)?.name} → ${nodes.find(n=>n.id===did)?.name}`,'fail');return}
+  
+  const best = result.best;
+  const flowColors=['#00e5ff','#ff6d00','#76ff03','#e040fb','#ffea00','#ff1744','#00e676','#d500f9'];
+  
+  // Detect ECMP: paths must match P1-P5 including DX-CNE affinity
+  const comScoreFn = (c) => c.communities.includes('7224:7300') ? 3 : c.communities.includes('7224:7200') ? 2 : c.communities.includes('7224:7100') ? 1 : 2;
+  const bestComScore = comScoreFn(best);
+  const dxgwCneEcmp = {51:'us-east-1', 52:'eu-central-1', 53:'ap-southeast-1'};
+  const srcNodeEcmp = nodes.find(n => n.id === sid);
+  const srcRegEcmp = srcNodeEcmp ? srcNodeEcmp.loc : '';
+  const cneScoreEcmp = (path) => { for(const nid of path.nodes){if(dxgwCneEcmp[nid]&&dxgwCneEcmp[nid]===srcRegEcmp)return 2} return 0; };
+  const bestCneScore = cneScoreEcmp(best);
+  const ecmpPaths = result.candidates.filter(c =>
+    c.nodes.length === best.nodes.length &&
+    c.maxPrefixLen === best.maxPrefixLen &&
+    c.localPref === best.localPref &&
+    comScoreFn(c) === bestComScore &&
+    c.asPathLen === best.asPathLen &&
+    cneScoreEcmp(c) === bestCneScore
+  );
+  const isEcmp = ecmpPaths.length > 1;
+
+  if(isEcmp){
+    log(`🔀 ECMP: ${ecmpPaths.length} equal-cost paths — traffic load balanced`,'ok');
+    ecmpPaths.forEach((p,i)=>{
+      const names=p.nodes.map(id=>nodes.find(n=>n.id===id).name);
+      const links=[];for(let j=0;j<p.nodes.length-1;j++){const e=edges.find(e=>(e.from===p.nodes[j]&&e.to===p.nodes[j+1])||(e.to===p.nodes[j]&&e.from===p.nodes[j+1]));links.push(e?EL[e.type]:'?')}
+      log(`  Path ${i+1}: ${names.join(' → ')} [${links.join('→')}]`,'info');
+      flows.push({path:p.nodes,t:0,color:flowColors[(flows.length+i)%flowColors.length]});
+    });
+  } else {
+    const path=best.nodes;
+    const names=path.map(id=>nodes.find(n=>n.id===id).name);
+    const links=[];for(let i=0;i<path.length-1;i++){const e=edges.find(e=>(e.from===path[i]&&e.to===path[i+1])||(e.to===path[i]&&e.from===path[i+1]));links.push(e?EL[e.type]:'?')}
+    log(`✓ ${names.join(' → ')}`,'ok');
+    log(`  Links: ${links.join('→')} | Hops: ${path.length-1}`,'info');
+    if(best.reason && best.reason !== 'Only path') log(`  Decision: ${best.reason}`,'info');
+    flows.push({path,t:0,color:flowColors[flows.length%flowColors.length]});
+  }
+}
+
+function stopFlows(){flows=[];log('All flows stopped','info')}
+
+function bfs(s,d){
+  // Weighted pathfinding: costs depend on MPLS priority setting
+  const mplsCost=mplsPriority==='primary'?1:6;
+  const COST={mpls:mplsCost,wan:3,dx:2,'tgw-a':2,vpn:5,peer:7};
+  const adj={};nodes.forEach(n=>adj[n.id]=[]);
+  edges.forEach((e,i)=>{if(!failedEdges.has(i)){adj[e.from].push({to:e.to,cost:COST[e.type]||5});adj[e.to].push({to:e.from,cost:COST[e.type]||5})}});
+  const dist={},prev={};nodes.forEach(n=>{dist[n.id]=Infinity});dist[s]=0;
+  const pq=[[0,s]];
+  while(pq.length){
+    pq.sort((a,b)=>a[0]-b[0]);const[cd,u]=pq.shift();
+    if(u===d){const path=[];let c=d;while(c!==undefined){path.unshift(c);c=prev[c]}return path}
+    if(cd>dist[u])continue;
+    for(const{to,cost}of adj[u]||[]){const nd=cd+cost;if(nd<dist[to]){dist[to]=nd;prev[to]=u;pq.push([nd,to])}}
+  }
+  return null;
+}
+
+function bfsAllEqual(s,d){
+  // Find ALL equal-cost shortest paths (for ECMP)
+  const mplsCost=mplsPriority==='primary'?1:6;
+  const COST={mpls:mplsCost,wan:3,dx:2,'tgw-a':2,vpn:5,peer:7};
+  const adj={};nodes.forEach(n=>adj[n.id]=[]);
+  edges.forEach((e,i)=>{if(!failedEdges.has(i)){adj[e.from].push({to:e.to,cost:COST[e.type]||5});adj[e.to].push({to:e.from,cost:COST[e.type]||5})}});
+  const dist={};nodes.forEach(n=>{dist[n.id]=Infinity});dist[s]=0;
+  const prevs={};nodes.forEach(n=>{prevs[n.id]=[]});
+  const pq=[[0,s]];
+  while(pq.length){
+    pq.sort((a,b)=>a[0]-b[0]);const[cd,u]=pq.shift();
+    if(cd>dist[u])continue;
+    for(const{to,cost}of adj[u]||[]){
+      const nd=cd+cost;
+      if(nd<dist[to]){dist[to]=nd;prevs[to]=[u];pq.push([nd,to])}
+      else if(nd===dist[to]){prevs[to].push(u)}
+    }
+  }
+  if(dist[d]===Infinity)return null;
+  // Reconstruct all paths
+  const allPaths=[];
+  function buildPaths(node,path){
+    if(node===s){allPaths.push([s,...path]);return}
+    for(const p of prevs[node]){buildPaths(p,[node,...path])}
+  }
+  buildPaths(d,[]);
+  return allPaths.length?allPaths:null;
+}
+
+function resetAll(){nodes=[];edges=[];flows=[];failedEdges.clear();failedVersion++;sel=null;linkMode=null;delMode=false;log('Reset','info');updateStatus()}
+
+function simulateFailover(){
+  // Collect all failover-eligible components: DX circuits, routers, colos
+  const failableEdges=edges.map((e,i)=>({...e,idx:i})).filter(e=>e.type==='dx'||e.type==='mpls');
+  const failableNodes=nodes.filter(n=>n.name.startsWith('Rtr-')||n.type==='colo'||n._intf);
+  
+  // Build edge options
+  const edgeOpts=failableEdges.map(e=>{
+    const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    const status=failedEdges.has(e.idx)?'🔴 DOWN':'🟢 UP';
+    const typeLabel=e.type==='dx'?'DX Circuit':'MPLS';
+    return`<option value="e:${e.idx}">${typeLabel}: ${a?a.name:'?'} ↔ ${b?b.name:'?'} [${status}]</option>`;
+  }).join('');
+  
+  // Build node options (routers and colos)
+  const nodeOpts=failableNodes.map(n=>{
+    const isDown=n._failed;
+    const typeLabel=n.name.startsWith('Rtr-')?'Router':n._intf?'Interface':n.type==='colo'?'Colo':'Node';
+    return`<option value="n:${n.id}">${typeLabel}: ${n.name} (${n.loc}) [${isDown?'🔴 DOWN':'🟢 UP'}]</option>`;
+  }).join('');
+  
+  if(!edgeOpts&&!nodeOpts){log('❌ No failover components in topology','fail');return}
+  
+  showM(`<h3>⚡ Failover Simulation</h3>
+<div style="font-size:9px;color:var(--td);margin-bottom:6px">Simulate component failures: routers, colos, DX circuits, MPLS links</div>
+<label>Circuits & Links</label>
+<select id="m-fail-sel" multiple size="${Math.min(failableEdges.length,6)}" style="height:auto;margin-bottom:8px">${edgeOpts}</select>
+<label>Routers & Colos</label>
+<select id="m-fail-nodes" multiple size="${Math.min(failableNodes.length,6)}" style="height:auto">${nodeOpts}</select>
+<p style="font-size:9px;color:var(--td);margin-top:4px">Hold Ctrl/Cmd to select multiple</p>
+<div class="modal-btns">
+<button class="mb-ok" style="background:#f85149" onclick="failComponents()">⚡ Fail Selected</button>
+<button class="mb-ok" style="background:#3fb950" onclick="restoreComponents()">✅ Restore Selected</button>
+<button class="mb-ok" style="background:#3fb950" onclick="restoreAll()">✅ Restore All</button>
+<button class="mb-cancel" onclick="closeM()">Cancel</button>
+</div>`);
+}
+
+function failComponents(){
+  const edgeSel=document.getElementById('m-fail-sel');
+  const nodeSel=document.getElementById('m-fail-nodes');
+  const edgeIdxs=[...edgeSel.selectedOptions].map(o=>parseInt(o.value.split(':')[1]));
+  const nodeIds=[...nodeSel.selectedOptions].map(o=>parseInt(o.value.split(':')[1]));
+  
+  // Fail selected edges
+  edgeIdxs.forEach(i=>{
+    failedEdges.add(i);
+    const e=edges[i],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    log(`⚡ FAILED: ${a?a.name:'?'} ↔ ${b?b.name:'?'} (${EL[e.type]})`,'fail');
+  });
+  
+  // Fail selected nodes (disable all edges connected to them)
+  nodeIds.forEach(id=>{
+    const n=nodes.find(nd=>nd.id===id);
+    if(n){
+      n._failed=true;
+      edges.forEach((e,i)=>{if(e.from===id||e.to===id){failedEdges.add(i)}});
+      log(`⚡ FAILED: ${n.name} (${n.loc}) — all connections disabled`,'fail');
+    }
+  });
+  
+  failedVersion++;closeM();updateStatus();
+}
+
+function restoreComponents(){
+  const edgeSel=document.getElementById('m-fail-sel');
+  const nodeSel=document.getElementById('m-fail-nodes');
+  const edgeIdxs=[...edgeSel.selectedOptions].map(o=>parseInt(o.value.split(':')[1]));
+  const nodeIds=[...nodeSel.selectedOptions].map(o=>parseInt(o.value.split(':')[1]));
+  
+  const totalComponents=edgeIdxs.length+nodeIds.length;
+  if(!totalComponents){closeM();return}
+  
+  // BGP convergence delay: simulate BGP session re-establishment + route propagation
+  const convergenceDelay=5000; // 5 seconds (realistic: BFD-enabled ~1s, without BFD ~30-90s)
+  
+  log(`🔄 BGP reconverging... (${(convergenceDelay/1000).toFixed(0)}s convergence delay)`,'warn');
+  log(`   → Sessions re-establishing, routes being exchanged...`,'warn');
+  closeM();
+  
+  // Phase 1: Mark as "converging" (link is up but routes not yet installed)
+  setTimeout(()=>{
+    log(`🔄 BGP sessions established, exchanging routes...`,'warn');
+  }, convergenceDelay * 0.3);
+  
+  // Phase 2: Routes received, installing in RIB/FIB
+  setTimeout(()=>{
+    log(`🔄 Routes received, installing in forwarding table...`,'warn');
+  }, convergenceDelay * 0.7);
+  
+  // Phase 3: Full convergence — actually restore the paths
+  setTimeout(()=>{
+    // Restore selected edges
+    edgeIdxs.forEach(i=>{
+      failedEdges.delete(i);
+      const e=edges[i],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+      log(`✅ CONVERGED: ${a?a.name:'?'} ↔ ${b?b.name:'?'} (${EL[e.type]}) — route active, traffic shifting`,'ok');
+    });
+    
+    // Restore selected nodes
+    nodeIds.forEach(id=>{
+      const n=nodes.find(nd=>nd.id===id);
+      if(n){
+        n._failed=false;
+        edges.forEach((e,i)=>{
+          if(e.from===id||e.to===id){
+            const other=e.from===id?e.to:e.from;
+            const otherNode=nodes.find(nd=>nd.id===other);
+            if(!otherNode||!otherNode._failed){failedEdges.delete(i)}
+          }
+        });
+        log(`✅ CONVERGED: ${n.name} (${n.loc}) — BGP sessions up, traffic resuming`,'ok');
+      }
+    });
+    
+    failedVersion++;updateStatus();
+    log(`✅ BGP convergence complete — traffic flows restored to optimal paths`,'ok');
+  }, convergenceDelay);
+}
+
+function restoreAll(){
+  const convergenceDelay=5000;
+  log(`🔄 Restoring all components... BGP reconverging (${(convergenceDelay/1000).toFixed(0)}s)`,'warn');
+  
+  setTimeout(()=>{
+    log(`🔄 BGP sessions re-establishing across all peers...`,'warn');
+  }, convergenceDelay * 0.3);
+  
+  setTimeout(()=>{
+    log(`🔄 Full routing table exchange in progress...`,'warn');
+  }, convergenceDelay * 0.7);
+  
+  setTimeout(()=>{
+    failedEdges.clear();
+    nodes.forEach(n=>{n._failed=false});
+    failedVersion++;
+    log('✅ BGP convergence complete — all components restored, traffic on optimal paths','ok');
+    updateStatus();
+  }, convergenceDelay);
+  
+  closeM();
+}
+
+function showPresets(){
+  showM(`<h3>Load Architecture Pattern</h3>
+<label>Based on AWS Cloud WAN whitepaper patterns</label>
+<select id="m-preset" style="margin-top:6px">
+<option value="seg-prod-dev">Segmented: Production + Development</option>
+<option value="seg-inspect">Centralized Outbound Inspection (Prod + Security)</option>
+<option value="seg-full">Full Segmentation (Prod + Dev + Shared + Security)</option>
+<option value="hybrid-dx">Hybrid: Cloud WAN + DX + On-Prem</option>
+<option value="multi-region">Multi-Region with Inspection per Region</option>
+</select>
+<div class="modal-btns"><button class="mb-ok" onclick="loadPreset()">Load</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div>`);
+}
+
+function loadPreset(){
+  const preset=gv('m-preset')||'seg-prod-dev';closeM();
+  nodes=[];edges=[];const cx=W/2,cy=H/2;
+  if(preset==='seg-prod-dev'){
+    const p=[
+      {type:'cwan',name:'CloudWAN-Core',segment:'production, development',loc:'Global',x:cx,y:cy},
+      {type:'cne',name:'CNE-US-East',loc:'us-east-1',segment:'production, development',x:cx-150,y:cy},
+      {type:'cne',name:'CNE-EU-Central',loc:'eu-central-1',segment:'production, development',x:cx+150,y:cy},
+      {type:'vpc',name:'VPC-Prod-1',cidr:'10.1.0.0/16',loc:'us-east-1',x:cx-300,y:cy-100,seg:'production'},
+      {type:'vpc',name:'VPC-Prod-2',cidr:'10.2.0.0/16',loc:'eu-central-1',x:cx+300,y:cy-100,seg:'production'},
+      {type:'vpc',name:'VPC-Dev-1',cidr:'10.10.0.0/16',loc:'us-east-1',x:cx-300,y:cy+100,seg:'development'},
+      {type:'vpc',name:'VPC-Dev-2',cidr:'10.11.0.0/16',loc:'eu-central-1',x:cx+300,y:cy+100,seg:'development'},
+    ];
+    p.forEach((n,i)=>{n.id=2000+i;nodes.push(n)});
+    [[1,0,'wan'],[2,0,'wan'],[3,1,'wan'],[4,2,'wan'],[5,1,'wan'],[6,2,'wan']].forEach(([a,b,t])=>edges.push({from:nodes[a].id,to:nodes[b].id,type:t}));
+    log('Pattern: Segmented Prod+Dev — CNE per region, VPCs attach to local CNE','info');
+  } else if(preset==='seg-inspect'){
+    const p=[
+      {type:'cwan',name:'CloudWAN-Core',segment:'production, security',loc:'Global',x:cx,y:cy},
+      {type:'cne',name:'CNE-US-East',loc:'us-east-1',segment:'production, security',x:cx-80,y:cy},
+      {type:'vpc',name:'Prod-VPC-1',cidr:'10.1.0.0/16',loc:'us-east-1',x:cx-280,y:cy-80,seg:'production'},
+      {type:'vpc',name:'Prod-VPC-2',cidr:'10.2.0.0/16',loc:'us-east-1',x:cx-280,y:cy+80,seg:'production'},
+      {type:'vpc',name:'Inspection-VPC',cidr:'100.64.0.0/16',loc:'us-east-1',x:cx+220,y:cy,seg:'security'},
+      {type:'dc',name:'Internet (ANFW→NAT→IGW)',loc:'Egress',x:cx+400,y:cy},
+    ];
+    p.forEach((n,i)=>{n.id=3000+i;nodes.push(n)});
+    [[1,0,'wan'],[2,1,'wan'],[3,1,'wan'],[4,1,'wan'],[4,5,'dx']].forEach(([a,b,t])=>edges.push({from:nodes[a].id,to:nodes[b].id,type:t}));
+    log('Pattern: Centralized Outbound Inspection — Prod VPCs → CNE → Cloud WAN → Inspection VPC (Security segment) → Internet','info');
+  } else if(preset==='seg-full'){
+    const p=[
+      {type:'cwan',name:'CloudWAN-Core',segment:'prod, dev, shared, security',loc:'Global',x:cx,y:cy},
+      {type:'cne',name:'CNE-US-East',loc:'us-east-1',segment:'all segments',x:cx-100,y:cy-40},
+      {type:'cne',name:'CNE-EU-Central',loc:'eu-central-1',segment:'all segments',x:cx-100,y:cy+40},
+      {type:'vpc',name:'VPC-Prod',cidr:'10.1.0.0/16',loc:'us-east-1',x:cx-300,y:cy-150,seg:'production'},
+      {type:'vpc',name:'VPC-Dev',cidr:'10.10.0.0/16',loc:'us-east-1',x:cx-300,y:cy+150,seg:'development'},
+      {type:'vpc',name:'VPC-Shared',cidr:'10.100.0.0/16',loc:'eu-central-1',x:cx+250,y:cy-100,seg:'shared-services'},
+      {type:'vpc',name:'Inspection-VPC',cidr:'100.64.0.0/16',loc:'eu-central-1',x:cx+250,y:cy+100,seg:'security'},
+      {type:'dc',name:'DC-Primary',loc:'Ashburn',x:cx,y:cy+220},
+      {type:'dxgw',name:'DXGW',asn:'64512',loc:'Global',x:cx,y:cy+150},
+    ];
+    p.forEach((n,i)=>{n.id=4000+i;nodes.push(n)});
+    [[1,0,'wan'],[2,0,'wan'],[3,1,'wan'],[4,1,'wan'],[5,2,'wan'],[6,2,'wan'],[7,8,'dx'],[8,0,'tgw-a']].forEach(([a,b,t])=>edges.push({from:nodes[a].id,to:nodes[b].id,type:t}));
+    log('Pattern: Full Segmentation — CNE per region, 4 segments, DX to on-prem','info');
+  } else if(preset==='hybrid-dx'){
+    const p=[
+      {type:'dc',name:'DC-Ashburn',loc:'Ashburn, VA',x:cx-380,y:cy-80},
+      {type:'dc',name:'DC-Frankfurt',loc:'Frankfurt, DE',x:cx-380,y:cy+80},
+      {type:'colo',name:'Equinix DC2',loc:'us-east-1',x:cx-220,y:cy-80},
+      {type:'colo',name:'Equinix FR5',loc:'eu-central-1',x:cx-220,y:cy+80},
+      {type:'dxgw',name:'DX Gateway',asn:'64512',loc:'Global',x:cx-60,y:cy,dxCneAssociations:['us-east-1','eu-central-1']},
+      {type:'segment',name:'Hybrid Segment',x:cx+80,y:cy,segType:'hybrid'},
+      {type:'cne',name:'CNE-US-East',loc:'us-east-1',segment:'production, shared',x:cx+80,y:cy-80,_bg:true},
+      {type:'cne',name:'CNE-EU-Central',loc:'eu-central-1',segment:'production, shared',x:cx+80,y:cy+80,_bg:true},
+      {type:'vpc',name:'VPC-Prod-US',cidr:'10.1.0.0/16',loc:'us-east-1',x:cx+300,y:cy-130,seg:'production'},
+      {type:'vpc',name:'VPC-Prod-EU',cidr:'10.2.0.0/16',loc:'eu-central-1',x:cx+300,y:cy+130,seg:'production'},
+      {type:'segment',name:'Prod Segment',x:cx+200,y:cy-50,segType:'prod'},
+    ];
+    p.forEach((n,i)=>{n.id=5000+i;nodes.push(n)});
+    [[0,2,'dx'],[1,3,'dx'],[2,4,'dx'],[3,4,'dx'],[4,5,'wan'],[4,6,'peer'],[4,7,'peer'],[8,11,'wan'],[9,11,'wan'],[5,11,'peer']].forEach(([a,b,t])=>edges.push({from:p[a].id,to:p[b].id,type:t}));
+    log('Pattern: Hybrid DX + Cloud WAN — DCs→Colo→[Transit VIF]→DXGW(global)→[DX attachment]→Hybrid Segment, DX-CNE associations to edges','info');
+  } else if(preset==='multi-region'){
+    const p=[
+      {type:'cwan',name:'CloudWAN-Core',segment:'prod, security',loc:'Global',x:cx,y:cy},
+      {type:'cne',name:'CNE-US-East',loc:'us-east-1',segment:'prod, security',x:cx-120,y:cy-80},
+      {type:'cne',name:'CNE-EU-Central',loc:'eu-central-1',segment:'prod, security',x:cx-120,y:cy+80},
+      {type:'vpc',name:'Prod-VPC-US',cidr:'10.1.0.0/16',loc:'us-east-1',x:cx-320,y:cy-80,seg:'production'},
+      {type:'vpc',name:'Prod-VPC-EU',cidr:'10.2.0.0/16',loc:'eu-central-1',x:cx-320,y:cy+80,seg:'production'},
+      {type:'vpc',name:'Inspect-US',cidr:'100.64.0.0/16',loc:'us-east-1',x:cx+200,y:cy-80,seg:'security'},
+      {type:'vpc',name:'Inspect-EU',cidr:'100.65.0.0/16',loc:'eu-central-1',x:cx+200,y:cy+80,seg:'security'},
+      {type:'dc',name:'Internet-US',loc:'Egress US',x:cx+380,y:cy-80},
+      {type:'dc',name:'Internet-EU',loc:'Egress EU',x:cx+380,y:cy+80},
+    ];
+    p.forEach((n,i)=>{n.id=6000+i;nodes.push(n)});
+    [[1,0,'wan'],[2,0,'wan'],[3,1,'wan'],[4,2,'wan'],[5,1,'wan'],[6,2,'wan'],[5,7,'dx'],[6,8,'dx']].forEach(([a,b,t])=>edges.push({from:nodes[a].id,to:nodes[b].id,type:t}));
+    log('Pattern: Multi-Region Inspection — CNE per region, each with local Inspection VPC in Security segment','info');
+  }
+  sel=null;linkMode=null;delMode=false;updateStatus();
+}
+
+function log(m,t){LOG.innerHTML+=`<div class="l-${t}">[${new Date().toLocaleTimeString()}] ${m}</div>`;LOG.scrollTop=LOG.scrollHeight}
+
+function nodeAt(x,y){for(let i=nodes.length-1;i>=0;i--){const n=nodes[i];if(n.type==='segment'){const bw=800,bh=30;if(x>=n.x-bw/2&&x<=n.x+bw/2&&y>=n.y-bh/2&&y<=n.y+bh/2)return n}else{const r=n._size||NT[n.type].r;if(Math.hypot(x-n.x,y-n.y)<=r+4)return n}}return null}
+function edgeAt(x,y){for(let i=edges.length-1;i>=0;i--){const e=edges[i],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);if(a&&b&&dts(x,y,a.x,a.y,b.x,b.y)<7)return i}return -1}
+function dts(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy)));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))}
+
+C.addEventListener('mousedown',e=>{
+  const r=C.getBoundingClientRect(),x=e.clientX-r.left-panX,y=e.clientY-r.top-panY,n=nodeAt(x,y);
+  if(delMode){if(n){edges=edges.filter(e=>e.from!==n.id&&e.to!==n.id);nodes=nodes.filter(nd=>nd.id!==n.id);if(sel===n)sel=null;log(`Deleted ${n.name}`,'fail');updateStatus();return}const ei=edgeAt(x,y);if(ei>=0){edges.splice(ei,1);log('Deleted link','fail');updateStatus()}return}
+  if(linkMode&&n){if(sel&&sel.id!==n.id){if(!edges.some(e=>(e.from===sel.id&&e.to===n.id)||(e.from===n.id&&e.to===sel.id))){edges.push({from:sel.id,to:n.id,type:linkMode});log(`${sel.name} ↔ ${n.name} (${EL[linkMode]})`,'ok')}else log('Already connected','warn')}linkMode=null;updateStatus();return}
+  if(n){sel=n;drag=n;doff={x:x-n.x,y:y-n.y}}else sel=null;
+});
+C.addEventListener('mousemove',e=>{if(!drag)return;const r=C.getBoundingClientRect();drag.x=e.clientX-r.left-doff.x-panX;drag.y=e.clientY-r.top-doff.y-panY});
+C.addEventListener('mouseup',()=>{drag=null});
+
+// Pan support: scroll wheel to pan vertically, shift+scroll for horizontal
+let panY=0,panX=0;
+C.addEventListener('wheel',e=>{e.preventDefault();if(e.shiftKey){panX-=e.deltaY*0.5}else{panY-=e.deltaY*0.5}});
+
+function draw(){
+  X.clearRect(0,0,W,H);
+  const bg=getComputedStyle(document.body).getPropertyValue('--bg').trim();
+  X.fillStyle=bg;X.fillRect(0,0,W,H);
+
+  // Apply pan offset
+  X.save();
+  X.translate(panX,panY);
+
+  // === DRAW TOPOLOGY NODES & EDGES ===
+  // Draw edges
+  edges.forEach((e,idx)=>{
+    const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);if(!a||!b)return;
+    // For edges connecting to a segment, terminate at the source/dest X on the segment band (perpendicular)
+    let ax=a.x,ay=a.y,bx=b.x,by=b.y;
+    // Segment-to-segment sharing: draw as arrow on the right side
+    if(a.type==='segment'&&b.type==='segment'){
+      const shareX=a.x+410;
+      X.beginPath();X.moveTo(shareX,a.y);X.lineTo(shareX,b.y);
+      X.strokeStyle='rgba(255,140,0,0.8)';X.lineWidth=2;X.stroke();
+      // Arrowheads both directions
+      X.beginPath();X.moveTo(shareX-4,a.y+6);X.lineTo(shareX,a.y);X.lineTo(shareX+4,a.y+6);X.stroke();
+      X.beginPath();X.moveTo(shareX-4,b.y-6);X.lineTo(shareX,b.y);X.lineTo(shareX+4,b.y-6);X.stroke();
+      X.font='bold 8px monospace';X.fillStyle='rgba(255,140,0,0.9)';X.textAlign='left';
+      X.fillText('share',shareX+6,(a.y+b.y)/2+3);X.textAlign='left';
+      return;
+    }
+    if(a.type==='segment'){ax=b.x;ay=a.y}
+    if(b.type==='segment'){bx=a.x;by=b.y}
+    // MPLS links: draw as curves with offset to avoid overlap
+    if(e.type==='mpls'&&e._color){
+      const curveOffset=e._color==='#e040fb'?20:e._color==='#00bcd4'?20:e._color==='#ff6d00'?-45:0;
+      const mx=(ax+bx)/2,my=(ay+by)/2+curveOffset;
+      X.beginPath();X.moveTo(ax,ay);X.quadraticCurveTo(mx,my,bx,by);
+      let edgeColor=failedEdges.has(idx)?'#666':e._color;
+      X.strokeStyle=edgeColor;
+      X.lineWidth=failedEdges.has(idx)?1:2.5;
+      X.setLineDash([6,3]);X.stroke();X.setLineDash([]);
+      // Label positioned on the curve
+      const labelY=my+4;
+      X.font='bold 8px sans-serif';X.fillStyle=e._color;X.textAlign='center';
+      X.fillText(e._label||'MPLS',mx,labelY);
+      return;
+    }
+    X.beginPath();X.moveTo(ax,ay);X.lineTo(bx,by);
+    // Color attachment lines by target segment or use custom _color
+    let edgeColor=failedEdges.has(idx)?'#666':e._color||EC[e.type]||'#8b949e';
+    const segNode=a.type==='segment'?a:b.type==='segment'?b:null;
+    if(segNode&&!failedEdges.has(idx)){
+      if(segNode.segType==='prod')edgeColor='#0064b4';
+      else if(segNode.segType==='non-prod')edgeColor='#c62828';
+      else if(segNode.segType==='hybrid')edgeColor='#6a1b9a';
+    }
+    X.strokeStyle=edgeColor;
+    X.lineWidth=failedEdges.has(idx)?1:2;
+    if(e.type==='vpn'||(e.type==='peer'&&((a.type==='dxgw'&&b.type==='cne')||(a.type==='cne'&&b.type==='dxgw'))))X.setLineDash([4,4]);else X.setLineDash([]);
+    X.stroke();X.setLineDash([]);
+    // Edge label — skip for segment attachments and DX circuits
+    if(a.type!=='segment'&&b.type!=='segment'&&e.type!=='dx'){
+      const mx=(ax+bx)/2,my=(ay+by)/2;
+      X.font='8px sans-serif';X.fillStyle=e._color||EC[e.type]||'#8b949e';X.textAlign='center';
+      X.fillText(e._label||EL[e.type]||'',mx-10,my);
+    }
+  });
+  X.textAlign='left';
+
+  // Draw nodes
+  nodes.forEach(n=>{
+    const t=NT[n.type],r=n._size||t.r,img=AWS_ICONS[n.type];
+    // Segments render as wide horizontal bands
+    if(n.type==='segment'){
+      const bw=800,bh=30,bx=n.x-bw/2,by=n.y-bh/2;
+      const colors={'non-prod':'rgba(198,40,40,0.8)','prod':'rgba(0,100,180,0.8)','hybrid':'rgba(80,40,120,0.8)'};
+      X.fillStyle=colors[n.segType]||'rgba(56,161,105,0.7)';
+      X.beginPath();X.roundRect?X.roundRect(bx,by,bw,bh,5):X.rect(bx,by,bw,bh);X.fill();
+      X.font='bold 12px sans-serif';X.fillStyle='#fff';X.textAlign='center';X.fillText(n.name,n.x,n.y+4);
+      if(sel&&sel.id===n.id){X.strokeStyle='#63b3ed';X.lineWidth=2;X.beginPath();X.roundRect?X.roundRect(bx-2,by-2,bw+4,bh+4,7):X.rect(bx-2,by-2,bw+4,bh+4);X.stroke()}
+      X.textAlign='left';return;
+    }
+    // Background/infrastructure nodes (CNEs, Core Network) render greyed
+    if(n._bg){X.globalAlpha=0.25}
+    // Interface nodes render as small colored dots at corners of their router
+    if(n._intf){
+      const intfColor=n.name.includes('DX')?'#ff9800':'#e040fb';
+      const failed=n._failed;
+      X.beginPath();X.arc(n.x,n.y,r,0,Math.PI*2);X.fillStyle=failed?'#f85149':intfColor;X.fill();
+      if(sel&&sel.id===n.id){X.beginPath();X.arc(n.x,n.y,r+4,0,Math.PI*2);X.strokeStyle='#63b3ed';X.lineWidth=2;X.stroke()}
+      return;
+    }
+    if(img&&img.complete){X.drawImage(img,n.x-r,n.y-r,r*2,r*2)}
+    else{X.beginPath();X.arc(n.x,n.y,r,0,Math.PI*2);X.fillStyle=t.color;X.fill()}
+    if(sel&&sel.id===n.id){X.globalAlpha=1;X.beginPath();X.arc(n.x,n.y,r+4,0,Math.PI*2);X.strokeStyle='#63b3ed';X.lineWidth=2;X.stroke()}
+    X.font=n._bg?'8px sans-serif':'bold 10px sans-serif';X.fillStyle=getComputedStyle(document.body).getPropertyValue('--t');X.textAlign='center';
+    X.fillText(n.name,n.x,n.y+r+12);
+    if(n.loc){X.font='8px sans-serif';X.fillStyle=getComputedStyle(document.body).getPropertyValue('--td');X.fillText(n.loc,n.x,n.y+r+22)}
+    if(n.asn&&n.type==='cne'){X.font='bold 8px monospace';X.fillStyle='#ff7043';X.fillText('ASN '+n.asn,n.x,n.y+r+32)}
+    if(n.dxCneAssociations&&n.dxCneAssociations.length){X.font='7px monospace';X.fillStyle='#b794f4';X.fillText('DX-CNE: '+n.dxCneAssociations.join(', '),n.x,n.y+r+32)}
+    if(n.cidr){X.font='bold 9px monospace';X.fillStyle='#63b3ed';X.fillText(n.cidr,n.x,n.type==='dc'?n.y+r+34:n.y-r-5)}
+    if(n._bg){X.globalAlpha=1}
+  });
+  X.textAlign='left';
+
+  // === CLOUD WAN ROUTING TABLE MODEL ===
+  // Cloud WAN maintains a routing table per segment. When topology changes (failedVersion),
+  // the routing table rebuilds and ALL traffic immediately uses the new best paths.
+  // No per-flow tracking — the FIB determines where packets go.
+  const now=performance.now();
+  
+  // When topology changes, rebuild all flows from routing table after convergence
+  if(window._lastFv!==failedVersion){
+    window._lastFv=failedVersion;
+    // Mark all existing flows for rebuild
+    window._convergingAt=now+300; // Brief convergence (visual only — actual delay is in restore function)
+    window._needsRebuild=true;
+  }
+  
+  if(window._needsRebuild&&now>=window._convergingAt){
+    window._needsRebuild=false;
+    // Rebuild all flows from current routing table
+    const activeEndpoints=flows.filter(f=>!f.dead).map(f=>({src:f.path[0],dst:f.path[f.path.length-1],color:f.color}));
+    // Get unique src→dst pairs
+    const pairs=[];
+    const seen=new Set();
+    activeEndpoints.forEach(ep=>{
+      const key=ep.src+':'+ep.dst;
+      if(!seen.has(key)){seen.add(key);pairs.push(ep)}
+    });
+    
+    // Kill all existing flows
+    flows.length=0;
+    
+    // Respawn based on current routing table (BGP best path selection)
+    initBgpRoutes();
+    const flowColors=['#00e5ff','#ff6d00','#76ff03','#e040fb','#ffea00','#ff1744','#00e676','#d500f9'];
+    const dxgwCneRT={51:'us-east-1',52:'eu-central-1',53:'ap-southeast-1'};
+    
+    pairs.forEach(pair=>{
+      const result=bgpBestPath(pair.src,pair.dst,'');
+      if(!result||!result.best){
+        const src=nodes.find(n=>n.id===pair.src),dst=nodes.find(n=>n.id===pair.dst);
+        log(`❌ Route withdrawn: ${src?.name} → ${dst?.name} — no path in routing table`,'fail');
+        return;
+      }
+      
+      // Determine ECMP paths from routing table
+      const best=result.best;
+      const comScoreFn=(c)=>c.communities.includes('7224:7300')?3:c.communities.includes('7224:7200')?2:c.communities.includes('7224:7100')?1:2;
+      const srcReg=nodes.find(n=>n.id===pair.src)?.loc||'';
+      const cneScore=(p)=>{for(const nid of p.nodes){if(dxgwCneRT[nid]&&dxgwCneRT[nid]===srcReg)return 2}return 0};
+      const bestCne=cneScore(best);
+      const ecmpPaths=result.candidates.filter(c=>
+        c.nodes.length===best.nodes.length&&
+        c.maxPrefixLen===best.maxPrefixLen&&
+        c.localPref===best.localPref&&
+        comScoreFn(c)===comScoreFn(best)&&
+        c.asPathLen===best.asPathLen&&
+        cneScore(c)===bestCne
+      );
+      
+      // Install all ECMP paths in FIB simultaneously
+      const src=nodes.find(n=>n.id===pair.src),dst=nodes.find(n=>n.id===pair.dst);
+      if(ecmpPaths.length>1){
+        log(`📋 Routing table updated: ${src?.name} → ${dst?.name} — ${ecmpPaths.length} equal-cost next-hops installed`,'ok');
+        ecmpPaths.forEach((p,i)=>{
+          flows.push({path:p.nodes,t:0,color:flowColors[i%flowColors.length],hop:undefined});
+          const names=p.nodes.map(id=>nodes.find(n=>n.id===id)?.name);
+          log(`  Next-hop ${i+1}: ${names.join(' → ')}`,'info');
+        });
+      } else {
+        flows.push({path:best.nodes,t:0,color:pair.color||flowColors[0],hop:undefined});
+        const names=best.nodes.map(id=>nodes.find(n=>n.id===id)?.name);
+        log(`📋 Routing table updated: ${src?.name} → ${dst?.name} → ${names.join(' → ')}`,'ok');
+      }
+    });
+    
+    if(pairs.length)log(`📋 FIB converged — ${flows.length} path(s) active`,'info');
+  }
+  
+  // Animate flows (packet visualization)
+  flows.forEach(f=>{
+    if(f.dead)return;
+    // Init hop state
+    if(f.hop===undefined){f.hop=0;f.hopT=0;f.paused=true;f.pauseEnd=now+100}
+    if(f.paused){if(now>=f.pauseEnd){f.paused=false;f.hopT=0}}
+    else{f.hopT+=0.02;if(f.hopT>=1){f.hop++;if(f.hop>=f.path.length-1)f.hop=0;
+      // Skip pause on segment nodes — flow continuously through them
+      const nextNode=nodes.find(n=>n.id===f.path[f.hop]);
+      if(nextNode&&nextNode.type==='segment'){f.paused=false;f.hopT=0}
+      else{f.paused=true;f.pauseEnd=now+300}
+    }}
+    const idx=f.hop;if(idx>=f.path.length-1)return;
+    let a=nodes.find(n=>n.id===f.path[idx]),b=nodes.find(n=>n.id===f.path[idx+1]);if(!a||!b)return;
+    // Resolve segment positions: use the nearest non-segment node's X for vertical traversal
+    let ax=a.x,ay=a.y,bx=b.x,by=b.y;
+    if(a.type==='segment'&&b.type==='segment'){
+      // Segment-to-segment: find the previous non-segment node's X or next non-segment node's X
+      const prevNode=idx>0?nodes.find(n=>n.id===f.path[idx-1]):null;
+      const nextNode=idx+2<f.path.length?nodes.find(n=>n.id===f.path[idx+2]):null;
+      const refX=prevNode&&prevNode.type!=='segment'?prevNode.x:nextNode&&nextNode.type!=='segment'?nextNode.x:a.x;
+      ax=refX;ay=a.y;bx=refX;by=b.y;
+    } else {
+      if(a.type==='segment'){ax=b.x;ay=a.y}
+      if(b.type==='segment'){bx=a.x;by=b.y}
+    }
+    const t2=f.paused?0:f.hopT;
+    const px=ax+(bx-ax)*t2,py=ay+(by-ay)*t2;
+    const fc=f.color||'#00e5ff';
+    X.beginPath();X.arc(px,py,7,0,Math.PI*2);X.fillStyle=fc;X.fill();
+    X.beginPath();X.arc(px,py,12,0,Math.PI*2);X.strokeStyle=fc+'44';X.lineWidth=2;X.stroke();
+  });
+  flows=flows.filter(f=>!f.dead);
+
+  X.restore(); // End pan transform
+  updateStatus();requestAnimationFrame(draw);
+}
+function rrect(c,x,y,w,h,r){c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y)}
+function toggleTheme(){document.body.classList.toggle('light')}
+
+// === COMMAND BAR (Option A) ===
+document.getElementById('cmd').addEventListener('keydown',e=>{if(e.key==='Enter')execCmd()});
+
+function execCmd(){
+  const input=document.getElementById('cmd'),raw=input.value.trim();input.value='';
+  if(!raw)return;
+  log(`> ${raw}`,'warn');
+  const cmd=raw.toLowerCase();
+
+  // ADD commands
+  if(cmd.match(/add\s+(dc|data\s*center)/)){
+    const name=extractName(raw)||`DC-${nodes.filter(n=>n.type==='dc').length+1}`;
+    const loc=extractIn(raw)||'On-Prem';
+    addNodeDirect('dc',{name,loc});
+  } else if(cmd.match(/add\s+(region|aws\s*region)/)){
+    const region=extractRegion(raw)||'us-east-1';
+    addNodeDirect('region',{name:region,loc:region});
+  } else if(cmd.match(/add\s+vpc/)){
+    const name=extractName(raw)||`VPC-${nodes.filter(n=>n.type==='vpc').length+1}`;
+    const loc=extractRegion(raw)||'us-east-1';
+    const seg=extractSegment(raw)||'';
+    const cnt=nodes.filter(n=>n.type==='vpc').length+1;
+    addNodeDirect('vpc',{name,loc,cidr:`10.${cnt}.0.0/16`,seg});
+  } else if(cmd.match(/add\s+tgw|add\s+transit/)){
+    const name=extractName(raw)||`TGW-${nodes.filter(n=>n.type==='tgw').length+1}`;
+    const loc=extractRegion(raw)||'us-east-1';
+    addNodeDirect('tgw',{name,loc,asn:'64512'});
+  } else if(cmd.match(/add\s+dxgw|add\s+dx\s*gateway/)){
+    const name=extractName(raw)||`DXGW-${nodes.filter(n=>n.type==='dxgw').length+1}`;
+    addNodeDirect('dxgw',{name,asn:'64512',loc:'Global'});
+  } else if(cmd.match(/add\s+cne|add\s+core\s*network\s*edge/)){
+    const name=extractName(raw)||`CNE-${nodes.filter(n=>n.type==='cne').length+1}`;
+    const loc=extractRegion(raw)||'us-east-1';
+    addNodeDirect('cne',{name,loc,segment:'production'});
+  } else if(cmd.match(/add\s+(cwan|cloud\s*wan)/)){
+    const name=extractName(raw)||`CloudWAN-${nodes.filter(n=>n.type==='cwan').length+1}`;
+    addNodeDirect('cwan',{name,segment:'production',loc:'Global'});
+  }
+  // CONNECT commands
+  else if(cmd.match(/connect|link/)){
+    const linkType=cmd.includes('vpn')?'vpn':cmd.includes('dx')&&!cmd.includes('dxgw')?'dx':cmd.includes('wan')?'wan':cmd.includes('tgw')?'tgw-a':cmd.includes('peer')?'peer':'wan';
+    const parts=raw.match(/connect\s+(.+?)\s+to\s+(.+?)(\s+via\s+|\s+with\s+|\s*$)/i);
+    if(parts){
+      const srcNode=findNodeByName(parts[1]);
+      const dstNode=findNodeByName(parts[2].replace(/\s*(via|with)\s*.*/i,''));
+      if(srcNode&&dstNode){
+        if(!edges.some(e=>(e.from===srcNode.id&&e.to===dstNode.id)||(e.from===dstNode.id&&e.to===srcNode.id))){
+          edges.push({from:srcNode.id,to:dstNode.id,type:linkType});
+          log(`Connected ${srcNode.name} ↔ ${dstNode.name} (${EL[linkType]})`,'ok');
+        } else log('Already connected','warn');
+      } else log(`Node not found: ${!srcNode?parts[1]:parts[2]}`,'fail');
+    } else log('Usage: connect <name> to <name> [via dx|vpn|wan|tgw|peer]','fail');
+  }
+  // DELETE commands
+  else if(cmd.match(/delete|remove/)){
+    const name=raw.replace(/^(delete|remove)\s+/i,'').trim();
+    const node=findNodeByName(name);
+    if(node){edges=edges.filter(e=>e.from!==node.id&&e.to!==node.id);nodes=nodes.filter(n=>n.id!==node.id);log(`Deleted ${node.name}`,'ok')}
+    else log(`Not found: ${name}`,'fail');
+  }
+  // TEST FLOW
+  else if(cmd.match(/test\s*flow|trace|path/)){
+    const parts=raw.match(/(?:test\s*flow|trace|path)\s+(.+?)\s+to\s+(.+)/i);
+    if(parts){
+      const src=findNodeByName(parts[1]),dst=findNodeByName(parts[2]);
+      if(src&&dst){
+        const path=bfs(src.id,dst.id);
+        if(path){
+          const names=path.map(id=>nodes.find(n=>n.id===id).name);
+          const links=[];for(let i=0;i<path.length-1;i++){const e=edges.find(e=>(e.from===path[i]&&e.to===path[i+1])||(e.to===path[i]&&e.from===path[i+1]));links.push(e?EL[e.type]:'?')}
+          log(`✓ ${names.join(' → ')}`,'ok');
+          log(`  Links: ${links.join('→')} | Hops: ${path.length-1}`,'info');
+          flows.push({path,t:0});setTimeout(()=>flows.shift(),5000);
+        } else log(`❌ NO PATH: ${src.name} → ${dst.name}`,'fail');
+      } else log(`Node not found: ${!src?parts[1]:parts[2]}`,'fail');
+    } else log('Usage: test flow <name> to <name>','fail');
+  }
+  // LOAD PATTERN
+  else if(cmd.match(/load\s*pattern|load\s*preset/)){
+    const p=cmd.includes('inspect')?'seg-inspect':cmd.includes('full')?'seg-full':cmd.includes('hybrid')?'hybrid-dx':cmd.includes('multi')?'multi-region':'seg-prod-dev';
+    document.getElementById('mbox').innerHTML='';// skip modal
+    nodes=[];edges=[];const cx=W/2,cy=H/2;
+    loadPresetDirect(p,cx,cy);
+  }
+  // LIST
+  else if(cmd.match(/^list|^show|^ls/)){
+    if(nodes.length===0){log('No nodes','info');return}
+    log(`Nodes (${nodes.length}): ${nodes.map(n=>`${n.name}[${n.type}]`).join(', ')}`,'info');
+    log(`Edges (${edges.length}): ${edges.map(e=>{const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);return a&&b?`${a.name}↔${b.name}(${EL[e.type]})`:''}).join(', ')}`,'info');
+  }
+  // RESET
+  else if(cmd.match(/^reset|^clear/)){resetAll()}
+  // THEME
+  else if(cmd.match(/dark|light|theme/)){toggleTheme();log('Theme toggled','info')}
+  // HELP
+  else if(cmd.match(/^help|\?/)){
+    log('Commands: add [dc|vpc|tgw|dxgw|cne|cwan|region] <name> in <region>','info');
+    log('  connect <name> to <name> via [dx|vpn|wan|tgw|peer]','info');
+    log('  delete <name> | test flow <name> to <name>','info');
+    log('  load pattern [inspect|full|hybrid|multi] | list | reset | dark/light','info');
+  }
+  else{log('Unknown command. Type "help" for usage.','fail')}
+  updateStatus();
+}
+
+function addNodeDirect(type,props){
+  const n={type,id:Date.now()+Math.random(),x:80+Math.random()*(W-200),y:60+Math.random()*(H-200),...props};
+  nodes.push(n);log(`Added ${NT[type].label}: ${n.name}${n.loc?' ('+n.loc+')':''}`,'ok');
+}
+
+function deleteDC(){
+  const dcs=nodes.filter(n=>n.type==='dc');
+  if(!dcs.length){log('No data centers to delete','fail');return}
+  const opts=dcs.map(n=>`<option value="${n.id}">${n.name} (${n.loc})</option>`).join('');
+  showM(`<h3>Delete Data Center</h3><label>Select DC</label><select id="m-del-dc">${opts}</select><div class="modal-btns"><button class="mb-ok" onclick="confirmDeleteDC()">Delete</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div>`);
+}
+
+function dcActions(){
+  const dcs=nodes.filter(n=>n.type==='dc');
+  const delOpts=dcs.length?`<label>Or delete existing</label><select id="m-del-dc">${dcs.map(n=>`<option value="${n.id}">${n.name} (${n.loc})</option>`).join('')}</select><div class="modal-btns" style="margin-top:8px"><button class="mb-ok" style="background:#f85149" onclick="confirmDeleteDC()">Delete</button></div>`:'';
+  showM(`<h3>Data Center</h3><label>Name</label><input id="m-n" value="DC-${dcs.length+1}"><label>Location</label><input id="m-l" value="On-Prem"><div class="modal-btns"><button class="mb-ok" onclick="confirmNode('dc')">Add</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div><hr style="border-color:var(--b);margin:12px 0">${delOpts}`);
+}
+
+function regionActions(){
+  const regs=nodes.filter(n=>n.type==='cne');
+  const delOpts=regs.length?`<label>Or delete existing</label><select id="m-del-reg">${regs.map(n=>`<option value="${n.id}">${n.name} (${n.loc})</option>`).join('')}</select><div class="modal-btns" style="margin-top:8px"><button class="mb-ok" style="background:#f85149" onclick="confirmDeleteRegion()">Delete</button></div>`:'';
+  showM(`<h3>AWS Region</h3><label>Region</label><select id="m-r">${REGIONS.map(r=>`<option>${r}</option>`).join('')}</select><div class="modal-btns"><button class="mb-ok" onclick="confirmNode('cne')">Add</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div><hr style="border-color:var(--b);margin:12px 0">${delOpts}`);
+}
+
+function confirmDeleteRegion(){
+  const id=+gv('m-del-reg');const n=nodes.find(nd=>nd.id===id);
+  if(n){edges=edges.filter(e=>e.from!==id&&e.to!==id);nodes=nodes.filter(nd=>nd.id!==id);log(`Deleted ${n.name}`,'ok');updateStatus()}
+  closeM();
+}
+
+function compActions(type){
+  const label=NT[type].label;
+  const existing=nodes.filter(n=>n.type===type);
+  const delOpts=existing.length?`<label>Or delete existing</label><select id="m-del-comp">${existing.map(n=>`<option value="${n.id}">${n.name}${n.loc?' ('+n.loc+')':''}</option>`).join('')}</select><div class="modal-btns" style="margin-top:8px"><button class="mb-ok" style="background:#f85149" onclick="confirmDeleteComp()">Delete</button></div>`:'';
+  showM(`<h3>${label}</h3><div class="modal-btns"><button class="mb-ok" onclick="closeM();addNode('${type}')">+ Add New</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div><hr style="border-color:var(--b);margin:12px 0">${delOpts}`);
+}
+
+let policyVersion=1;
+function bumpPolicyVersion(){policyVersion++;log(`Policy document updated → version ${policyVersion}`,'info');updateStatus()}
+
+const POLICY_SEGMENTS=[
+  {name:'prod',description:'Production segment - VPCs and TGW route table attachment',edges:['us-east-1','eu-central-1','ap-southeast-1']},
+  {name:'hybrid',description:'Hybrid segment - DX Gateway attachments for on-premises connectivity',edges:['us-east-1','eu-central-1','ap-southeast-1']}
+];
+
+function segmentActions(){
+  const existing=nodes.filter(n=>n.type==='segment');
+  const policyList=POLICY_SEGMENTS.map(s=>{
+    const onCanvas=existing.find(n=>n.segType===s.name);
+    return `<div style="display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 6px;border:1px solid var(--b);border-radius:4px">
+      <span style="width:8px;height:8px;border-radius:50%;background:${onCanvas?'#38a169':'var(--td)'}"></span>
+      <span style="flex:1;font-size:10px"><b>${s.name}</b><br><span style="color:var(--td);font-size:9px">${s.edges.join(', ')}</span></span>
+      ${onCanvas?`<button class="btn btn-a" style="width:auto;padding:2px 6px;font-size:9px" onclick="editSegRegions('${s.name}')">✎</button><button class="btn btn-r" style="width:auto;padding:2px 6px;font-size:9px" onclick="confirmDeleteSegment('${s.name}')">✕</button>`:`<button class="btn btn-g" style="width:auto;padding:2px 6px;font-size:9px" onclick="addPolicySegment('${s.name}')">+ Add</button>`}
+    </div>`;
+  }).join('');
+  const customSegs=existing.filter(n=>!POLICY_SEGMENTS.find(s=>s.name===n.segType));
+  const customList=customSegs.length?customSegs.map(n=>`<div style="display:flex;align-items:center;gap:6px;margin:4px 0;padding:4px 6px;border:1px solid var(--b);border-radius:4px">
+    <span style="width:8px;height:8px;border-radius:50%;background:#38a169"></span>
+    <span style="flex:1;font-size:10px"><b>${n.name}</b> (${n.segType})<br><span style="color:var(--td);font-size:9px">${(n.edges||[]).join(', ')||'no regions'}</span></span>
+    <button class="btn btn-a" style="width:auto;padding:2px 6px;font-size:9px" onclick="editSegRegionsCustom(${n.id})">✎</button>
+    <button class="btn btn-r" style="width:auto;padding:2px 6px;font-size:9px" onclick="confirmDeleteSegment(null,${n.id})">✕</button>
+  </div>`).join(''):'';
+  showM(`<h3>Segments</h3><div style="font-size:9px;color:var(--td);margin-bottom:8px">From core-network-policy</div>${policyList}${customList?'<div class="st" style="margin-top:8px">Custom Segments</div>'+customList:''}<hr style="border-color:var(--b);margin:12px 0"><div class="modal-btns"><button class="mb-ok" onclick="closeM();addNode('segment')">+ Add Custom Segment</button><button class="mb-cancel" onclick="closeM()">Close</button></div>`);
+}
+
+function editSegRegions(name){
+  const s=POLICY_SEGMENTS.find(p=>p.name===name);
+  if(!s)return;
+  const allRegions=REGIONS;
+  const checks=allRegions.map(r=>`<label style="display:flex;align-items:center;gap:4px;margin:2px 0;font-size:10px;cursor:pointer"><input type="checkbox" value="${r}" ${s.edges.includes(r)?'checked':''}> ${r}</label>`).join('');
+  showM(`<h3>Edit Regions: ${s.name}</h3><div style="max-height:200px;overflow-y:auto;border:1px solid var(--b);border-radius:4px;padding:6px" id="seg-region-list">${checks}</div><div class="modal-btns"><button class="mb-ok" onclick="saveSegRegions('${name}')">Save</button><button class="mb-cancel" onclick="closeM();segmentActions()">Cancel</button></div>`);
+}
+
+function editSegRegionsCustom(id){
+  const n=nodes.find(nd=>nd.id===id);
+  if(!n)return;
+  const segEdges=n.edges||[];
+  const checks=REGIONS.map(r=>`<label style="display:flex;align-items:center;gap:4px;margin:2px 0;font-size:10px;cursor:pointer"><input type="checkbox" value="${r}" ${segEdges.includes(r)?'checked':''}> ${r}</label>`).join('');
+  showM(`<h3>Edit Regions: ${n.name}</h3><div style="max-height:200px;overflow-y:auto;border:1px solid var(--b);border-radius:4px;padding:6px" id="seg-region-list">${checks}</div><div class="modal-btns"><button class="mb-ok" onclick="saveSegRegionsCustom(${id})">Save</button><button class="mb-cancel" onclick="closeM();segmentActions()">Cancel</button></div>`);
+}
+
+function saveSegRegions(name){
+  const checked=[...document.querySelectorAll('#seg-region-list input:checked')].map(i=>i.value);
+  const s=POLICY_SEGMENTS.find(p=>p.name===name);
+  if(s){
+    const removed=s.edges.filter(r=>!checked.includes(r));
+    const added=checked.filter(r=>!s.edges.includes(r));
+    s.edges=checked;
+    s.description=`${name} segment - ${checked.join(', ')}`;
+    const n=nodes.find(nd=>nd.type==='segment'&&nd.segType===name);
+    if(n){n.edges=checked;n.desc=s.description}
+    if(removed.length)log(`Detached regions from ${name}: ${removed.join(', ')}`,'warn');
+    if(added.length)log(`Attached regions to ${name}: ${added.join(', ')}`,'ok');
+    if(removed.length||added.length)bumpPolicyVersion();
+  }
+  closeM();segmentActions();
+}
+
+function saveSegRegionsCustom(id){
+  const checked=[...document.querySelectorAll('#seg-region-list input:checked')].map(i=>i.value);
+  const n=nodes.find(nd=>nd.id===id);
+  if(n){
+    const old=n.edges||[];
+    const removed=old.filter(r=>!checked.includes(r));
+    const added=checked.filter(r=>!old.includes(r));
+    n.edges=checked;
+    if(removed.length)log(`Detached regions from ${n.name}: ${removed.join(', ')}`,'warn');
+    if(added.length)log(`Attached regions to ${n.name}: ${added.join(', ')}`,'ok');
+    if(removed.length||added.length)bumpPolicyVersion();
+  }
+  closeM();segmentActions();
+}
+
+function confirmDeleteSegment(policyName,customId){
+  let segName,segEdges,nodeId;
+  if(policyName){
+    const s=POLICY_SEGMENTS.find(p=>p.name===policyName);
+    const n=nodes.find(nd=>nd.type==='segment'&&nd.segType===policyName);
+    if(!s||!n)return;
+    segName=s.name;segEdges=s.edges;nodeId=n.id;
+  }else{
+    const n=nodes.find(nd=>nd.id===customId);
+    if(!n)return;
+    segName=n.name;segEdges=n.edges||[];nodeId=n.id;
+  }
+  const regionList=segEdges.length?`<div style="font-size:10px;color:var(--td);margin:6px 0">The following regions will be detached:<br><b style="color:var(--o)">${segEdges.join(', ')}</b></div>`:'';
+  showM(`<h3>Delete Segment: ${segName}</h3>${regionList}<div style="font-size:10px;color:var(--r);margin:6px 0">This will remove the segment and detach all associated regions.</div><div class="modal-btns"><button class="mb-ok" style="background:#f85149" onclick="executeDeleteSegment('${policyName||''}',${nodeId})">Delete</button><button class="mb-cancel" onclick="closeM();segmentActions()">Cancel</button></div>`);
+}
+
+function executeDeleteSegment(policyName,nodeId){
+  const n=nodes.find(nd=>nd.id===nodeId);
+  if(n){
+    const segEdges=n.edges||(policyName?POLICY_SEGMENTS.find(p=>p.name===policyName)?.edges:[])||[];
+    if(segEdges.length)log(`Detached regions from ${n.name}: ${segEdges.join(', ')}`,'warn');
+    edges=edges.filter(e=>e.from!==nodeId&&e.to!==nodeId);
+    nodes=nodes.filter(nd=>nd.id!==nodeId);
+    log(`Deleted segment: ${n.name}`,'ok');
+    bumpPolicyVersion();
+    updateStatus();
+  }
+  if(policyName){
+    const s=POLICY_SEGMENTS.find(p=>p.name===policyName);
+    if(s)s.edges=[];
+  }
+  closeM();segmentActions();
+}
+
+function addPolicySegment(name){
+  const s=POLICY_SEGMENTS.find(p=>p.name===name);
+  if(!s)return;
+  nodes.push({type:'segment',id:Date.now()+Math.random(),name:s.name,segType:s.name,desc:s.description,edges:[...s.edges],loc:'Global',x:80+Math.random()*(W-200),y:60+Math.random()*(H-200)});
+  log(`Added segment: ${s.name} (${s.edges.join(', ')})`,'ok');bumpPolicyVersion();closeM();segmentActions();
+}
+
+function deleteSegNode(id){
+  confirmDeleteSegment(null,id);
+}
+
+function mplsActions(){
+  const dcs=nodes.filter(n=>n.type==='dc');
+  const mplsEdges=edges.map((e,i)=>({...e,idx:i})).filter(e=>e.type==='mpls');
+  if(dcs.length<2){showM(`<h3>MPLS Network</h3><div style="font-size:10px;color:var(--td)">Need at least 2 Data Centers to create MPLS links.</div><div class="modal-btns"><button class="mb-cancel" onclick="closeM()">Close</button></div>`);return}
+  // Existing MPLS links
+  const existingList=mplsEdges.length?mplsEdges.map(e=>{
+    const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;padding:4px 6px;border:1px solid var(--b);border-radius:4px">
+      <span style="width:8px;height:2px;background:#e040fb;display:inline-block"></span>
+      <span style="flex:1;font-size:10px">${a?a.name:'?'} ↔ ${b?b.name:'?'}</span>
+      <button class="btn btn-r" style="width:auto;padding:2px 6px;font-size:9px" onclick="deleteMpls(${e.idx})">✕</button>
+    </div>`;
+  }).join(''):'<div style="font-size:10px;color:var(--td);margin:4px 0">No MPLS links</div>';
+  // Add new options
+  const dcOpts=dcs.map(n=>`<option value="${n.id}">${n.name} (${n.loc})</option>`).join('');
+  showM(`<h3>MPLS Network</h3><div class="st">Existing MPLS Links</div>${existingList}<hr style="border-color:var(--b);margin:10px 0"><div class="st">Add MPLS Link</div><label>From DC</label><select id="m-mpls-src">${dcOpts}</select><label>To DC</label><select id="m-mpls-dst">${dcOpts}</select><div class="modal-btns" style="margin-top:8px"><button class="mb-ok" onclick="addMpls()">+ Add Link</button><button class="mb-ok" style="background:#e040fb" onclick="addMplsFullMesh()">+ Full Mesh</button><button class="mb-cancel" onclick="closeM()">Close</button></div>`);
+}
+
+function addMpls(){
+  const src=+gv('m-mpls-src'),dst=+gv('m-mpls-dst');
+  if(src===dst){log('Source and destination must be different','fail');return}
+  if(edges.some(e=>e.type==='mpls'&&((e.from===src&&e.to===dst)||(e.from===dst&&e.to===src)))){log('MPLS link already exists','warn');return}
+  edges.push({from:src,to:dst,type:'mpls'});
+  const a=nodes.find(n=>n.id===src),b=nodes.find(n=>n.id===dst);
+  log(`Added MPLS: ${a.name} ↔ ${b.name}`,'ok');updateStatus();closeM();mplsActions();
+}
+
+function addMplsFullMesh(){
+  const dcs=nodes.filter(n=>n.type==='dc');
+  let added=0;
+  for(let i=0;i<dcs.length;i++){for(let j=i+1;j<dcs.length;j++){
+    if(!edges.some(e=>e.type==='mpls'&&((e.from===dcs[i].id&&e.to===dcs[j].id)||(e.from===dcs[j].id&&e.to===dcs[i].id)))){
+      edges.push({from:dcs[i].id,to:dcs[j].id,type:'mpls'});added++;
+    }
+  }}
+  log(`MPLS full mesh: ${added} new links added (${dcs.length} DCs)`,'ok');updateStatus();closeM();mplsActions();
+}
+
+function deleteMpls(idx){
+  if(idx>=0&&idx<edges.length){
+    const e=edges[idx],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    edges.splice(idx,1);
+    log(`Deleted MPLS: ${a?a.name:'?'} ↔ ${b?b.name:'?'}`,'ok');updateStatus();
+  }
+  closeM();mplsActions();
+}
+
+function mplsFailover(){
+  const mplsEdges=edges.map((e,i)=>({...e,idx:i})).filter(e=>e.type==='mpls');
+  if(!mplsEdges.length){showM(`<h3>MPLS Failover</h3><div style="font-size:10px;color:var(--td)">No MPLS links in topology.</div><div class="modal-btns"><button class="mb-cancel" onclick="closeM()">Close</button></div>`);return}
+  const linkList=mplsEdges.map(e=>{
+    const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    const disabled=failedEdges.has(e.idx);
+    return `<div style="display:flex;align-items:center;gap:6px;margin:3px 0;padding:4px 6px;border:1px solid var(--b);border-radius:4px">
+      <span style="width:8px;height:8px;border-radius:50%;background:${disabled?'#f85149':'#3fb950'}"></span>
+      <span style="flex:1;font-size:10px">${a?a.name:'?'} ↔ ${b?b.name:'?'} <span style="color:var(--td)">(${disabled?'DISABLED':'ACTIVE'})</span></span>
+      <button class="btn ${disabled?'btn-g':'btn-r'}" style="width:auto;padding:2px 6px;font-size:9px" onclick="toggleMpls(${e.idx})">${disabled?'Enable':'Disable'}</button>
+    </div>`;
+  }).join('');
+  const priClass=mplsPriority==='primary'?'btn-g':'btn-a';
+  const secClass=mplsPriority==='secondary'?'btn-g':'btn-a';
+  showM(`<h3>⚡ MPLS Failover</h3>
+    <div class="st">Path Priority</div>
+    <div style="display:flex;gap:6px;margin:6px 0">
+      <button class="btn ${priClass}" style="flex:1;text-align:center" onclick="setMplsPriority('primary')">MPLS Primary</button>
+      <button class="btn ${secClass}" style="flex:1;text-align:center" onclick="setMplsPriority('secondary')">MPLS Secondary</button>
+    </div>
+    <div style="font-size:9px;color:var(--td);margin-bottom:8px">Current: MPLS is <b>${mplsPriority}</b> path. ${mplsPriority==='primary'?'Cloud WAN is failover.':'Cloud WAN is primary, MPLS is failover.'}</div>
+    <div class="st">MPLS Links</div>${linkList}
+    <div style="font-size:9px;color:var(--td);margin-top:8px">Disabled links are excluded from routing. Traffic fails over to Cloud WAN.</div>
+    <div class="modal-btns"><button class="mb-cancel" onclick="closeM()">Close</button></div>`);
+}
+
+function toggleMpls(idx){
+  if(failedEdges.has(idx)){
+    failedEdges.delete(idx);
+    const e=edges[idx],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    log(`✅ MPLS enabled: ${a?a.name:'?'} ↔ ${b?b.name:'?'}`,'ok');
+  }else{
+    failedEdges.add(idx);
+    const e=edges[idx],a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);
+    log(`⚡ MPLS disabled: ${a?a.name:'?'} ↔ ${b?b.name:'?'} — traffic fails over to Cloud WAN`,'fail');
+  }
+  failedVersion++;
+  closeM();mplsFailover();
+}
+
+function setMplsPriority(mode){
+  mplsPriority=mode;
+  log(`MPLS priority set to: ${mode.toUpperCase()} — ${mode==='primary'?'Cloud WAN is failover':'Cloud WAN is primary, MPLS is failover'}`,'info');
+  bumpPolicyVersion();
+  closeM();mplsFailover();
+}
+
+function confirmDeleteComp(){
+  const id=+gv('m-del-comp');const n=nodes.find(nd=>nd.id===id);
+  if(n){edges=edges.filter(e=>e.from!==id&&e.to!==id);nodes=nodes.filter(nd=>nd.id!==id);log(`Deleted ${n.name}`,'ok');updateStatus()}
+  closeM();
+}
+
+function linkActions(type){
+  const label=EL[type];
+  const existing=edges.map((e,i)=>({...e,idx:i})).filter(e=>e.type===type);
+  const delOpts=existing.length?`<label>Or delete existing</label><select id="m-del-link">${existing.map(e=>{const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);return`<option value="${e.idx}">${a?a.name:'?'} ↔ ${b?b.name:'?'}</option>`}).join('')}</select><div class="modal-btns" style="margin-top:8px"><button class="mb-ok" style="background:#f85149" onclick="confirmDeleteLink()">Delete</button></div>`:'';
+  showM(`<h3>${label} Connection</h3><p style="font-size:10px;color:var(--td);margin:4px 0">Select a source node first, then click Add to enter link mode.</p><div class="modal-btns"><button class="mb-ok" onclick="closeM();startLink('${type}')">+ Add New</button><button class="mb-cancel" onclick="closeM()">Cancel</button></div><hr style="border-color:var(--b);margin:12px 0">${delOpts}`);
+}
+
+function confirmDeleteLink(){
+  const idx=+gv('m-del-link');
+  if(idx>=0&&idx<edges.length){const e=edges[idx];const a=nodes.find(n=>n.id===e.from),b=nodes.find(n=>n.id===e.to);edges.splice(idx,1);log(`Deleted ${EL[e.type]} link: ${a?a.name:'?'} ↔ ${b?b.name:'?'}`,'ok');updateStatus()}
+  closeM();
+}
+
+function confirmDeleteDC(){
+  const id=+gv('m-del-dc');const n=nodes.find(nd=>nd.id===id);
+  if(n){edges=edges.filter(e=>e.from!==id&&e.to!==id);nodes=nodes.filter(nd=>nd.id!==id);log(`Deleted ${n.name}`,'ok');updateStatus()}
+  closeM();
+}
+
+function findNodeByName(str){
+  const s=str.trim().toLowerCase();
+  return nodes.find(n=>n.name.toLowerCase()===s)||nodes.find(n=>n.name.toLowerCase().includes(s));
+}
+
+function extractName(raw){const m=raw.match(/(?:named?|called?)\s+["']?([^"',]+)["']?/i);return m?m[1].trim():null}
+function extractRegion(raw){const m=raw.match(/(us-east-[12]|us-west-[12]|eu-west-[12]|eu-central-1|eu-north-1|ap-southeast-[12]|ap-northeast-[12]|ap-south-1|sa-east-1|me-south-1|ca-central-1)/i);return m?m[1]:null}
+function extractIn(raw){const m=raw.match(/\bin\s+["']?([^"',]+?)["']?\s*$/i);return m?m[1].trim():null}
+function extractSegment(raw){const m=raw.match(/segment\s+["']?(\w[\w-]*)["']?/i);return m?m[1]:null}
+
+function loadPresetDirect(preset,cx,cy){
+  // Reuse existing loadPreset logic but without modal
+  const fakeSelect=document.createElement('select');fakeSelect.id='m-preset';fakeSelect.value=preset;
+  document.getElementById('mbox').appendChild(fakeSelect);
+  loadPreset();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BGP SIMULATION ENGINE
+// ═══════════════════════════════════════════════════════════════
+
+// BGP Route Table: each entry represents a route advertisement on an edge
+// Key = edge index, value = BGP attributes for that link direction
+let bgpRoutes = {}; // { edgeIdx: { prefix, prefixLen, localPref, asPath:[], med, communities:[], filter:'allow'|'drop', summarize:false, origin:'igp'|'egp'|'incomplete', sessionType:'ebgp'|'ibgp', bfd:false } }
+
+function getBgpRoute(idx) {
+  if (!bgpRoutes[idx]) bgpRoutes[idx] = { prefix:'10.0.0.0', prefixLen:16, localPref:100, asPath:[], med:0, communities:[], filter:'allow', summarize:false, origin:'igp', sessionType:'ebgp', bfd:false };
+  return bgpRoutes[idx];
+}
+
+// Initialize BGP routes for all edges
+function initBgpRoutes() {
+  edges.forEach((e, i) => {
+    if (!bgpRoutes[i]) {
+      const src = nodes.find(n => n.id === e.from), dst = nodes.find(n => n.id === e.to);
+      const prefix = dst && dst.cidr ? dst.cidr.split('/')[0] : '10.0.0.0';
+      const prefixLen = dst && dst.cidr ? parseInt(dst.cidr.split('/')[1]) : 16;
+      const asPath = [];
+      if (src && src.asn) asPath.push(src.asn);
+      // Set session type: DX/VPN are eBGP, WAN/TGW-A/Peer are iBGP
+      const sessionType = (e.type === 'dx' || e.type === 'vpn') ? 'ebgp' : 'ibgp';
+      // Default origin: IGP for DX, incomplete for VPN
+      const origin = e.type === 'vpn' ? 'incomplete' : 'igp';
+      // BFD default: enabled on DX, disabled elsewhere
+      const bfd = e.type === 'dx';
+      bgpRoutes[i] = { prefix, prefixLen, localPref: 100, asPath, med: 0, communities: [], filter: 'allow', summarize: false, origin, sessionType, bfd };
+    }
+  });
+}
+
+// BGP Best Path Selection: returns sorted candidate paths with decision reason
+function bgpBestPath(srcId, dstId, targetPrefix) {
+  // Find all possible paths (up to 14 hops to accommodate MPLS detour paths with interfaces)
+  const allPaths = [];
+  const MAX_HOPS = 14;
+
+  function dfs(current, visited, path, edgePath) {
+    if (current === dstId) { allPaths.push({ nodes: [...path], edges: [...edgePath] }); return; }
+    if (path.length > MAX_HOPS) return;
+    const adj = edges.map((e, i) => ({ e, i })).filter(({ e, i }) =>
+      !failedEdges.has(i) && ((e.from === current && !visited.has(e.to)) || (e.to === current && !visited.has(e.from)))
+    );
+    for (const { e, i } of adj) {
+      const next = e.from === current ? e.to : e.from;
+      const route = getBgpRoute(i);
+      if (route.filter === 'drop') continue; // Route filtering
+      visited.add(next);
+      path.push(next);
+      edgePath.push(i);
+      dfs(next, visited, path, edgePath);
+      path.pop();
+      edgePath.pop();
+      visited.delete(next);
+    }
+  }
+
+  const visited = new Set([srcId]);
+  dfs(srcId, visited, [srcId], []);
+
+  if (!allPaths.length) return { best: null, candidates: [] };
+
+  // Keep shortest paths for ECMP, but allow longer paths for MPLS failover with interfaces
+  const minHops = Math.min(...allPaths.map(p => p.nodes.length));
+  // Allow paths up to 6 hops longer to capture MPLS backup routes through interface nodes
+  const shortestPaths = allPaths.filter(p => p.nodes.length <= minHops + 6);
+  // But for ECMP, only compare paths of the same length after BGP scoring
+
+  // Score each path using BGP best path selection
+  const candidates = shortestPaths.map(p => {
+    const edgeRoutes = p.edges.map(i => getBgpRoute(i));
+    // Prefix length: use the last edge's prefix (destination reachability)
+    const maxPrefixLen = edgeRoutes.length ? edgeRoutes[edgeRoutes.length - 1].prefixLen : 16;
+    // Local Pref: use the highest local pref along the path (Cloud WAN routing policy sets this)
+    const localPref = edgeRoutes.length ? Math.max(...edgeRoutes.map(r => r.localPref)) : 100;
+    // AS_PATH = sum of AS path lengths on edges (where BGP peering happens)
+    const asPathLen = edgeRoutes.reduce((sum, r) => sum + r.asPath.length, 0);
+    // Communities collected from all edges
+    const communities = [...new Set(edgeRoutes.flatMap(r => r.communities))];
+    // Check for local pref communities
+    let effectiveLocalPref = localPref;
+    if (communities.includes('7224:7300')) effectiveLocalPref = Math.max(effectiveLocalPref, 300);
+    else if (communities.includes('7224:7200')) effectiveLocalPref = Math.max(effectiveLocalPref, 200);
+    else if (communities.includes('7224:7100')) effectiveLocalPref = Math.min(effectiveLocalPref, 50);
+
+    return { ...p, maxPrefixLen, localPref: effectiveLocalPref, asPathLen, communities, reason: '' };
+  });
+
+  // Filter by target prefix if specified
+  let filtered = targetPrefix ? candidates.filter(c => {
+    const prefixLen = parseInt(targetPrefix.split('/')[1] || '0');
+    return c.maxPrefixLen >= prefixLen;
+  }) : candidates;
+  if (!filtered.length) filtered = candidates;
+
+  // Sort by BGP best path selection order (P1-P5 + ECMP)
+  // DX-CNE association: Single DXGW is global — associated with all CNEs, no regional preference
+  const srcNode = nodes.find(n => n.id === srcId);
+  const srcRegion = srcNode ? srcNode.loc : '';
+  // Single DXGW — no regional affinity differentiation (all paths go through same DXGW)
+  const dxgwCneRegion = {51:'global'};
+
+  filtered.sort((a, b) => {
+    // 1. Longest prefix match
+    if (a.maxPrefixLen !== b.maxPrefixLen) { a.reason = b.reason = 'P1: Longest Prefix Match'; return b.maxPrefixLen - a.maxPrefixLen; }
+    // 2. Highest Local Preference
+    if (a.localPref !== b.localPref) { a.reason = b.reason = 'P2: Local Preference'; return b.localPref - a.localPref; }
+    // 3. BGP Communities (7224:7300=high, 7224:7200=med, 7224:7100=low)
+    const comScore = (c) => c.communities.includes('7224:7300') ? 3 : c.communities.includes('7224:7200') ? 2 : c.communities.includes('7224:7100') ? 1 : 2;
+    const aCom = comScore(a), bCom = comScore(b);
+    if (aCom !== bCom) { a.reason = b.reason = 'P3: BGP Communities (7224:7300>7200>7100)'; return bCom - aCom; }
+    // 4. Shortest AS_PATH
+    if (a.asPathLen !== b.asPathLen) { a.reason = b.reason = 'P4: AS_PATH Length'; return a.asPathLen - b.asPathLen; }
+    // 5. AWS Cost — DX-CNE association (VPC enters at local CNE, prefers DXGW associated with that CNE)
+    const cneScore = (path) => {
+      for (const nid of path.nodes) {
+        if (dxgwCneRegion[nid] && dxgwCneRegion[nid] === srcRegion) return 2; // Local DXGW
+      }
+      return 0;
+    };
+    const aCne = cneScore(a), bCne = cneScore(b);
+    if (aCne !== bCne) { a.reason = b.reason = 'P5: AWS Cost — local DXGW via DX-CNE association'; return bCne - aCne; }
+    // Hop count as final tiebreaker
+    if (a.nodes.length !== b.nodes.length) { a.reason = b.reason = 'P5: AWS Cost (fewer hops = lower cost)'; return a.nodes.length - b.nodes.length; }
+    // All equal → ECMP
+    a.reason = b.reason = 'ECMP: All parameters equal — load balanced';
+    return 0;
+  });
+
+  if (filtered.length) filtered[0].reason = filtered[0].reason || 'Only path';
+
+  return { best: filtered[0] || null, candidates: filtered };
+}
+
+// BGP Simulation Panel
+function bgpSimPanel() {
+  initBgpRoutes();
+  const eligible = nodes.filter(n => ['dc', 'vpc', 'region'].includes(n.type));
+  if (eligible.length < 2) { log('Need ≥2 endpoints for BGP simulation', 'fail'); return; }
+  const opts = eligible.map(n => `<option value="${n.id}">${n.name} (${NT[n.type].label})</option>`).join('');
+
+  showM(`<h3>🔀 BGP Path Selection Simulator</h3>
+<div style="font-size:9px;color:var(--td);margin-bottom:8px">Simulates BGP best path selection: Longest Prefix → Local Pref → AS_PATH → MED</div>
+<label>Source</label><select id="bgp-src">${opts}</select>
+<label>Destination</label><select id="bgp-dst">${opts}</select>
+<label>Target Prefix (optional)</label><input id="bgp-prefix" placeholder="e.g. 10.1.0.0/24" value="">
+<div class="modal-btns" style="margin-top:8px">
+<button class="mb-ok" onclick="runBgpSim()">▶ Run BGP Selection</button>
+<button class="mb-ok" style="background:#e040fb" onclick="bgpEdgeConfig()">⚙ Configure Edge Attributes</button>
+<button class="mb-cancel" onclick="closeM()">Close</button>
+</div>`);
+}
+
+function runBgpSim() {
+  const srcId = +gv('bgp-src'), dstId = +gv('bgp-dst'), prefix = gv('bgp-prefix');
+  closeM();
+  if (srcId === dstId) { log('Source = Destination', 'fail'); return; }
+  const result = bgpBestPath(srcId, dstId, prefix);
+  if (!result.best) { log('❌ No BGP path found (all routes filtered/dropped)', 'fail'); return; }
+
+  const best = result.best;
+  const names = best.nodes.map(id => nodes.find(n => n.id === id)?.name || '?');
+
+  // Detect ECMP: paths must match P1-P5 including DX-CNE affinity
+  const comScoreFn = (c) => c.communities.includes('7224:7300') ? 3 : c.communities.includes('7224:7200') ? 2 : c.communities.includes('7224:7100') ? 1 : 2;
+  const bestComScore = comScoreFn(best);
+  const dxgwCneBgp = {51:'us-east-1', 52:'eu-central-1', 53:'ap-southeast-1'};
+  const srcNodeBgp = nodes.find(n => n.id === srcId);
+  const srcRegBgp = srcNodeBgp ? srcNodeBgp.loc : '';
+  const cneScoreBgp = (path) => { for(const nid of path.nodes){if(dxgwCneBgp[nid]&&dxgwCneBgp[nid]===srcRegBgp)return 2} return 0; };
+  const bestCneScoreBgp = cneScoreBgp(best);
+  const ecmpPaths = result.candidates.filter(c =>
+    c.nodes.length === best.nodes.length &&
+    c.maxPrefixLen === best.maxPrefixLen &&
+    c.localPref === best.localPref &&
+    comScoreFn(c) === bestComScore &&
+    c.asPathLen === best.asPathLen &&
+    cneScoreBgp(c) === bestCneScoreBgp
+  );
+  const isEcmp = ecmpPaths.length > 1;
+
+  if (isEcmp) {
+    log(`🔀 ECMP: ${ecmpPaths.length} equal-cost paths — traffic load balanced`, 'ok');
+    ecmpPaths.forEach((p, i) => {
+      const pNames = p.nodes.map(id => nodes.find(n => n.id === id)?.name || '?');
+      log(`  Path ${i+1}: ${pNames.join(' → ')} [/${p.maxPrefixLen} LP:${p.localPref} AS:${p.asPathLen} Com:${p.communities.join(',')||'none'}]`, 'info');
+    });
+    // Animate all ECMP paths with different colors
+    const ecmpColors = ['#00e676', '#63b3ed', '#f687b3', '#ecc94b', '#b794f4'];
+    ecmpPaths.forEach((p, i) => {
+      flows.push({ path: p.nodes, t: 0, color: ecmpColors[i % ecmpColors.length] });
+    });
+  } else {
+    log(`🔀 BGP BEST PATH: ${names.join(' → ')}`, 'ok');
+    log(`  Decision: ${best.reason}`, 'info');
+    log(`  /${best.maxPrefixLen} | LP:${best.localPref} | AS_PATH:${best.asPathLen} | Communities:${best.communities.join(',')||'none'}`, 'info');
+
+    // Show alternatives
+    if (result.candidates.length > 1) {
+      log(`  Candidates evaluated: ${result.candidates.length}`, 'info');
+      result.candidates.slice(1, 4).forEach((c, i) => {
+        const n = c.nodes.map(id => nodes.find(nd => nd.id === id)?.name || '?');
+        log(`  #${i + 2}: ${n.join('→')} [/${c.maxPrefixLen} LP:${c.localPref} AS:${c.asPathLen} Com:${c.communities.join(',')||'none'}]`, 'warn');
+      });
+    }
+
+    // Animate the best path
+    flows.push({ path: best.nodes, t: 0, color: '#00e676' });
+  }
+}
+
+// Edge BGP attribute configuration
+function bgpEdgeConfig() {
+  closeM();
+  initBgpRoutes();
+  const edgeList = edges.map((e, i) => {
+    if (failedEdges.has(i)) return '';
+    const a = nodes.find(n => n.id === e.from), b = nodes.find(n => n.id === e.to);
+    // Skip edges connected to DXGWs — BGP attributes are configured on VIFs (DX circuits), not DXGWs
+    if ((a && a.type === 'dxgw') || (b && b.type === 'dxgw')) return '';
+    // Skip segment and VPC edges — no BGP attributes on WAN attachments or segment peerings
+    if ((a && (a.type === 'segment' || a.type === 'vpc')) || (b && (b.type === 'segment' || b.type === 'vpc'))) return '';
+    const r = getBgpRoute(i);
+    const comStr = r.communities.length ? r.communities.join(',') : '-';
+    return `<div style="display:flex;align-items:center;gap:4px;margin:2px 0;padding:3px 5px;border:1px solid var(--b);border-radius:3px;font-size:9px">
+      <span style="flex:1">${a?.name||'?'}↔${b?.name||'?'} <span style="color:var(--td)">(${EL[e.type]})</span></span>
+      <span style="color:var(--a)">/${r.prefixLen}</span>
+      <span style="color:var(--g)">LP:${r.localPref}</span>
+      <span style="color:var(--o)">Com:${comStr}</span>
+      <span style="color:var(--p)">AS:${r.asPath.length||1}</span>
+      <button class="btn btn-a" style="width:auto;padding:1px 5px;font-size:8px" onclick="editBgpEdge(${i})">✎</button>
+    </div>`;
+  }).filter(Boolean).join('');
+
+  showM(`<h3>⚙ BGP Edge Attributes</h3>
+<div style="font-size:9px;color:var(--td);margin-bottom:6px">Click ✎ to edit BGP attributes per link</div>
+<div style="max-height:300px;overflow-y:auto">${edgeList}</div>
+<div class="modal-btns"><button class="mb-ok" onclick="closeM();bgpSimPanel()">← Back</button><button class="mb-cancel" onclick="closeM()">Close</button></div>`);
+}
+
+function editBgpEdge(idx) {
+  closeM();
+  const e = edges[idx], r = getBgpRoute(idx);
+  const a = nodes.find(n => n.id === e.from), b = nodes.find(n => n.id === e.to);
+
+  showM(`<h3>Edit BGP: ${a?.name||'?'} ↔ ${b?.name||'?'}</h3>
+<label>Prefix Length (/${r.prefixLen})</label><input id="bgp-e-pl" type="number" min="8" max="32" value="${r.prefixLen}">
+<label>Local Preference (higher=preferred)</label><input id="bgp-e-lp" type="number" min="0" max="500" value="${r.localPref}">
+<label>Communities (comma-separated)</label><input id="bgp-e-com" value="${r.communities.join(',')}" placeholder="7224:7300,7224:9100">
+<label>AS_PATH (comma-separated ASNs)</label><input id="bgp-e-as" value="${r.asPath.join(',')}">
+<label>AS_PATH Prepend Count (artificially lengthen)</label><input id="bgp-e-prepend" type="number" min="0" max="5" value="0">
+<div style="margin-top:8px;padding:6px;border:1px solid var(--b);border-radius:4px;font-size:9px;color:var(--td)">
+<b>Quick Presets:</b><br>
+<button class="btn btn-g" style="display:inline;width:auto;padding:2px 6px;margin:2px;font-size:8px" onclick="bgpPreset(${idx},'primary')">Primary (LP:300, 7224:7300)</button>
+<button class="btn btn-o" style="display:inline;width:auto;padding:2px 6px;margin:2px;font-size:8px" onclick="bgpPreset(${idx},'backup')">Backup (LP:50, 7224:7100, prepend)</button>
+<button class="btn btn-a" style="display:inline;width:auto;padding:2px 6px;margin:2px;font-size:8px" onclick="bgpPreset(${idx},'specific')">More Specific (/24)</button>
+<button class="btn btn-r" style="display:inline;width:auto;padding:2px 6px;margin:2px;font-size:8px" onclick="bgpPreset(${idx},'prepend3')">Prepend x3</button>
+</div>
+<div class="modal-btns"><button class="mb-ok" onclick="saveBgpEdge(${idx})">Save</button><button class="mb-cancel" onclick="closeM();bgpEdgeConfig()">Cancel</button></div>`);
+}
+
+function bgpPreset(idx, preset) {
+  if (preset === 'primary') {
+    document.getElementById('bgp-e-lp').value = '300';
+    document.getElementById('bgp-e-com').value = '7224:7300';
+  } else if (preset === 'backup') {
+    document.getElementById('bgp-e-lp').value = '50';
+    document.getElementById('bgp-e-com').value = '7224:7100';
+    document.getElementById('bgp-e-prepend').value = '3';
+  } else if (preset === 'specific') {
+    document.getElementById('bgp-e-pl').value = '24';
+  } else if (preset === 'prepend3') {
+    const cur = document.getElementById('bgp-e-as').value;
+    const asn = cur.split(',').filter(Boolean)[0] || '64512';
+    document.getElementById('bgp-e-as').value = cur + (cur ? ',' : '') + [asn, asn, asn].join(',');
+  }
+}
+
+function saveBgpEdge(idx) {
+  const r = getBgpRoute(idx);
+  r.prefixLen = parseInt(gv('bgp-e-pl')) || 16;
+  r.localPref = parseInt(gv('bgp-e-lp')) || 100;
+  const asStr = gv('bgp-e-as').trim();
+  const prepend = parseInt(gv('bgp-e-prepend')) || 0;
+  r.asPath = asStr ? asStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+  if (prepend > 0 && r.asPath.length > 0) {
+    const lastAsn = r.asPath[r.asPath.length - 1];
+    for (let i = 0; i < prepend; i++) r.asPath.push(lastAsn);
+  }
+  const comStr = gv('bgp-e-com').trim();
+  r.communities = comStr ? comStr.split(',').map(s => s.trim()).filter(Boolean) : [];
+
+  const e = edges[idx], a = nodes.find(n => n.id === e.from), b = nodes.find(n => n.id === e.to);
+  log(`BGP updated: ${a?.name}↔${b?.name} [/${r.prefixLen} LP:${r.localPref} AS:${r.asPath.length} Communities:${r.communities.join(',')||'none'}]`, 'info');
+  closeM(); bgpEdgeConfig();
+}
+
+// Toggle BGP sidebar reference panel
+function toggleBgpSidebar() {
+  const panel = document.getElementById('bgp-sidebar');
+  panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+}
+
+// AWS DX BGP Scenario Presets (based on AWS blog: "Creating active/passive BGP connections over AWS Direct Connect")
+function bgpDxPreset(scenario) {
+  initBgpRoutes();
+  const dxEdges = edges.map((e, i) => ({...e, idx: i})).filter(e => e.type === 'dx');
+  const vpnEdges = edges.map((e, i) => ({...e, idx: i})).filter(e => e.type === 'vpn');
+
+  if (scenario === 'active-passive') {
+    // Two DX connections via different locations. DX1=primary, DX2=backup.
+    // DXGW acts as BGP reflector — AS numbers behind it not visible in AS_PATH.
+    // Outbound: Local Pref (set on YOUR routers) — DX1=200, DX2=100
+    // Return: AS_PATH prepend on DX2 VIF to de-prefer (AWS sees longer path)
+    if (dxEdges.length < 2) { log('❌ Need ≥2 DX circuits for Active/Passive', 'fail'); return; }
+    const r1 = getBgpRoute(dxEdges[0].idx);
+    r1.localPref = 200; r1.asPath = ['7224']; r1.communities = ['7224:7300']; r1.origin = 'igp'; r1.sessionType = 'ebgp'; r1.bfd = true; r1.med = 0;
+    const r2 = getBgpRoute(dxEdges[1].idx);
+    r2.localPref = 100; r2.asPath = ['7224', '7224', '7224']; r2.communities = ['7224:7100']; r2.origin = 'igp'; r2.sessionType = 'ebgp'; r2.bfd = true; r2.med = 0;
+    log('🔀 DX Active/Passive (per AWS blog pattern):', 'ok');
+    log('  DX1 (PRIMARY): Local Pref=200, AS_PATH=[7224] (len=1)', 'info');
+    log('  DX2 (BACKUP):  Local Pref=100, AS_PATH=[7224,7224,7224] (prepend x2, len=3)', 'info');
+    log('  VIF type: PrivateVIF or TransitVIF → DXGW (supports LP, AS_PATH, MED)', 'info');
+    log('  Outbound decision: P2 Local Pref (200>100) → DX1 wins', 'info');
+    log('  Return decision: P4 AS_PATH (1<3) → AWS sends via DX1', 'info');
+    log('  DXGW note: acts as BGP reflector — AS numbers behind it (VGW/TGW) not in AS_PATH', 'info');
+    log('  HA: if DX1 fails, BFD detects <1s, BGP withdraws, traffic fails over to DX2', 'info');
+  } else if (scenario === 'active-active') {
+    // Same LP, advertise different more-specific prefixes on each DX to split traffic.
+    // Key principle: more specific prefixes override ALL BGP path attributes!
+    if (dxEdges.length < 2) { log('❌ Need ≥2 DX circuits for Active/Active', 'fail'); return; }
+    const r1 = getBgpRoute(dxEdges[0].idx);
+    r1.localPref = 100; r1.prefixLen = 17; r1.prefix = '10.0.0.0'; r1.asPath = ['7224']; r1.communities = []; r1.origin = 'igp'; r1.sessionType = 'ebgp'; r1.bfd = true; r1.med = 0;
+    const r2 = getBgpRoute(dxEdges[1].idx);
+    r2.localPref = 100; r2.prefixLen = 17; r2.prefix = '10.0.128.0'; r2.asPath = ['7224']; r2.communities = []; r2.origin = 'igp'; r2.sessionType = 'ebgp'; r2.bfd = true; r2.med = 0;
+    log('🔀 DX Active/Active (load sharing):', 'ok');
+    log('  DX1: advertises 10.0.0.0/17 (first half of /16)', 'info');
+    log('  DX2: advertises 10.0.128.0/17 (second half of /16)', 'info');
+    log('  Same Local Pref (100) on both — no preference between links', 'info');
+    log('  ⚠ Key: more-specific prefixes (/17 > /16) override ALL BGP attributes!', 'warn');
+    log('  Decision: P1 Longest Prefix Match steers each half to correct DX', 'info');
+    log('  HA: if DX1 fails, traffic to 10.0.0.0/17 falls back to /16 aggregate on DX2', 'info');
+  } else if (scenario === 'dx-over-vpn') {
+    // DX naturally preferred — AWS prepends AS_PATH on VPN routes.
+    // DX uses eBGP (AS 7224), VPN also eBGP but AWS adds extra hop.
+    if (!dxEdges.length) { log('❌ Need DX circuits for DX>VPN scenario', 'fail'); return; }
+    dxEdges.forEach(de => {
+      const r = getBgpRoute(de.idx);
+      r.localPref = 150; r.asPath = ['7224']; r.origin = 'igp'; r.sessionType = 'ebgp'; r.bfd = true; r.med = 0;
+    });
+    vpnEdges.forEach(ve => {
+      const r = getBgpRoute(ve.idx);
+      r.localPref = 100; r.asPath = ['7224', '7224']; r.origin = 'incomplete'; r.sessionType = 'ebgp'; r.bfd = false; r.med = 0;
+    });
+    log('🔀 DX Preferred over VPN (automatic — per AWS behavior):', 'ok');
+    log('  DX:  AS_PATH=[7224] (len=1), Origin=IGP, eBGP session, BFD enabled', 'info');
+    log('  VPN: AS_PATH=[7224,7224] (len=2, AWS prepends), Origin=incomplete', 'info');
+    log('  AWS automatically prepends on VPN to make DX preferred — no config needed', 'info');
+    log('  Decision chain: P2 LP (150>100) → P4 AS_PATH (1<2) → P5 Origin (IGP>?)', 'info');
+  } else if (scenario === 'multi-region') {
+    // DXGW connects to VGWs/TGWs in multiple regions. AWS advertises different MEDs
+    // per colo to indicate proximity. MED only compared between same neighbor AS.
+    if (dxEdges.length < 2) { log('❌ Need ≥2 DX circuits for Multi-Region DXGW', 'fail'); return; }
+    dxEdges.forEach((de, i) => {
+      const r = getBgpRoute(de.idx);
+      r.localPref = 100; r.asPath = ['7224']; r.origin = 'igp'; r.sessionType = 'ebgp'; r.bfd = true;
+      r.med = i === 0 ? 10 : (i + 1) * 50;
+      r.communities = i === 0 ? ['7224:9100'] : ['7224:9200'];
+    });
+    log('🔀 Multi-Region DXGW (MED-based proximity routing):', 'ok');
+    log('  DX1 (nearest colo): MED=10, Community=7224:9100 (local region)', 'info');
+    log('  DX2+ (further colos): MED=100+, Community=7224:9200 (continent)', 'info');
+    log('  All same LP and AS_PATH — MED (P6) is the tiebreaker', 'info');
+    log('  MED only compared between paths from SAME neighboring AS (7224)', 'info');
+    log('  DXGW limit: 200 routes total across all attached VGWs/TGWs', 'warn');
+    log('  Note: DXGW does NOT re-advertise between on-prem sites (no transit)', 'info');
+  }
+}
+
+// Export state for Option C (kiro agent)
+function getState(){return JSON.stringify({nodes,edges})}
+function setState(json){const s=JSON.parse(json);nodes=s.nodes||[];edges=s.edges||[];log('State loaded from agent','ok');updateStatus()}
+
+draw();
+</script>
+<script>
+// Auto-loaded topology: Cloud WAN Routing Policy — 3 Real-World Scenarios (Blog Part 2)
+const _agentState = {"nodes":[
+  // ═══════════════════════════════════════════════════════════════
+  // SEGMENTS (horizontal bands — core of Cloud WAN)
+  // ═══════════════════════════════════════════════════════════════
+  {"type":"segment","id":901,"name":"Production Segment","x":550,"y":120,"segType":"prod"},
+  {"type":"segment","id":902,"name":"Hybrid Segment","x":550,"y":190,"segType":"hybrid"},
+
+  // ═══════════════════════════════════════════════════════════════
+  // CORE NETWORK (background infrastructure)
+  // ═══════════════════════════════════════════════════════════════
+  {"type":"cwan","id":100,"name":"Cloud WAN Core Network","x":550,"y":155,"loc":"Global","_bg":true},
+  {"type":"cne","id":15,"name":"CNE eu-central-1","x":250,"y":240,"loc":"eu-central-1","asn":"64514"},
+  {"type":"cne","id":5,"name":"CNE us-east-1","x":550,"y":240,"loc":"us-east-1","asn":"64512"},
+  {"type":"cne","id":20,"name":"CNE ap-southeast-1","x":850,"y":240,"loc":"ap-southeast-1","asn":"64515"},
+
+  // ═══════════════════════════════════════════════════════════════
+  // SINGLE DXGW (in us-east-1, with DX-CNE associations to all CNEs)
+  // ═══════════════════════════════════════════════════════════════
+  {"type":"dxgw","id":51,"name":"DXGW-64520","x":550,"y":350,"asn":"64520","loc":"us-east-1","dxCneAssociations":["us-east-1","eu-central-1","ap-southeast-1"]},
+
+  // Colos (all connect to single DXGW)
+  {"type":"colo","id":64,"name":"Equinix FR5","x":220,"y":440,"loc":"eu-central-1"},
+  {"type":"colo","id":65,"name":"Equinix LD5","x":280,"y":440,"loc":"eu-west-2"},
+  {"type":"colo","id":60,"name":"Equinix DC2","x":520,"y":440,"loc":"us-east-1"},
+  {"type":"colo","id":61,"name":"CoreSite VA1","x":580,"y":440,"loc":"us-east-1"},
+  {"type":"colo","id":66,"name":"Equinix SG1","x":820,"y":440,"loc":"ap-southeast-1"},
+  {"type":"colo","id":67,"name":"Equinix SG2","x":880,"y":440,"loc":"ap-southeast-1"},
+
+  // DCs and Routers (2 routers per DC for redundancy)
+  {"type":"dc","id":2,"name":"DC2","x":250,"y":630,"loc":"Frankfurt, DE","cidr":"10.2.0.0/16"},
+  {"type":"dc","id":1,"name":"DC1","x":550,"y":630,"loc":"Ashburn, VA","cidr":"10.1.0.0/16"},
+  {"type":"dc","id":3,"name":"DC3","x":850,"y":630,"loc":"Singapore","cidr":"10.3.0.0/16"},
+  {"type":"dc","id":72,"name":"Rtr-DC2-A","x":210,"y":560,"loc":"DC2 Router A","asn":"65011","_size":16},
+  {"type":"dc","id":75,"name":"Rtr-DC2-B","x":290,"y":560,"loc":"DC2 Router B","asn":"65011","_size":16},
+  {"type":"dc","id":71,"name":"Rtr-DC1-A","x":510,"y":560,"loc":"DC1 Router A","asn":"65010","_size":16},
+  {"type":"dc","id":74,"name":"Rtr-DC1-B","x":590,"y":560,"loc":"DC1 Router B","asn":"65010","_size":16},
+  {"type":"dc","id":73,"name":"Rtr-DC3-A","x":810,"y":560,"loc":"DC3 Router A","asn":"65012","_size":16},
+  {"type":"dc","id":76,"name":"Rtr-DC3-B","x":890,"y":560,"loc":"DC3 Router B","asn":"65012","_size":16},
+
+  // ─── Router Interfaces (DX-facing and MPLS-facing) ───
+  // DC2 Router A interfaces
+  {"type":"colo","id":805,"name":"DX","x":198,"y":548,"loc":"Rtr-DC2-A DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":806,"name":"MPLS","x":222,"y":572,"loc":"Rtr-DC2-A MPLS-intf","_size":6,"_intf":true},
+  // DC2 Router B interfaces
+  {"type":"colo","id":807,"name":"DX","x":278,"y":548,"loc":"Rtr-DC2-B DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":808,"name":"MPLS","x":302,"y":572,"loc":"Rtr-DC2-B MPLS-intf","_size":6,"_intf":true},
+  // DC1 Router A interfaces
+  {"type":"colo","id":801,"name":"DX","x":498,"y":548,"loc":"Rtr-DC1-A DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":802,"name":"MPLS","x":522,"y":572,"loc":"Rtr-DC1-A MPLS-intf","_size":6,"_intf":true},
+  // DC1 Router B interfaces
+  {"type":"colo","id":803,"name":"DX","x":578,"y":548,"loc":"Rtr-DC1-B DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":804,"name":"MPLS","x":602,"y":572,"loc":"Rtr-DC1-B MPLS-intf","_size":6,"_intf":true},
+  // DC3 Router A interfaces
+  {"type":"colo","id":809,"name":"DX","x":798,"y":548,"loc":"Rtr-DC3-A DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":810,"name":"MPLS","x":822,"y":572,"loc":"Rtr-DC3-A MPLS-intf","_size":6,"_intf":true},
+  // DC3 Router B interfaces
+  {"type":"colo","id":811,"name":"DX","x":878,"y":548,"loc":"Rtr-DC3-B DX-intf","_size":6,"_intf":true},
+  {"type":"colo","id":812,"name":"MPLS","x":902,"y":572,"loc":"Rtr-DC3-B MPLS-intf","_size":6,"_intf":true},
+
+  // VPCs in production
+  {"type":"vpc","id":16,"name":"VPC-Prod-EU","x":250,"y":60,"loc":"eu-central-1","cidr":"172.16.2.0/24","seg":"production"},
+  {"type":"vpc","id":6,"name":"VPC-Prod-US","x":550,"y":60,"loc":"us-east-1","cidr":"172.16.1.0/24","seg":"production"},
+  {"type":"vpc","id":21,"name":"VPC-Prod-APAC","x":850,"y":60,"loc":"ap-southeast-1","cidr":"172.16.3.0/24","seg":"production"},
+
+  // ═══════════════════════════════════════════════════════════════
+],"edges":[
+  // ─── Segment sharing (prod ↔ hybrid with routing policy filter) ───
+  {"from":901,"to":902,"type":"peer"},
+
+  // ─── VPC attachments to Production segment ───
+  {"from":6,"to":901,"type":"wan"},
+  {"from":16,"to":901,"type":"wan"},
+  {"from":21,"to":901,"type":"wan"},
+
+  // ─── Single DXGW attachment to Hybrid segment ───
+  {"from":51,"to":902,"type":"wan"},
+
+  // ─── DX-CNE associations (all CNEs connected to DXGW) ───
+  {"from":51,"to":5,"type":"peer"},
+  {"from":51,"to":15,"type":"peer"},
+  {"from":51,"to":20,"type":"peer"},
+
+  // ─── CNE connections to segments (all CNEs are edge locations for both segments) ───
+  {"from":5,"to":901,"type":"wan"},
+  {"from":15,"to":901,"type":"wan"},
+  {"from":20,"to":901,"type":"wan"},
+  {"from":5,"to":902,"type":"wan"},
+  {"from":15,"to":902,"type":"wan"},
+  {"from":20,"to":902,"type":"wan"},
+
+  // DXGW → all 6 colos (Transit VIFs)
+  {"from":51,"to":60,"type":"dx"},
+  {"from":51,"to":61,"type":"dx"},
+  {"from":51,"to":64,"type":"dx"},
+  {"from":51,"to":65,"type":"dx"},
+  {"from":51,"to":66,"type":"dx"},
+  {"from":51,"to":67,"type":"dx"},
+
+  // Colos → DX interfaces → Routers → DCs
+  // DC1
+  {"from":60,"to":801,"type":"dx"},
+  {"from":61,"to":803,"type":"dx"},
+  {"from":801,"to":71,"type":"wan"},
+  {"from":803,"to":74,"type":"wan"},
+  {"from":71,"to":1,"type":"wan"},
+  {"from":74,"to":1,"type":"wan"},
+
+  // DC2
+  {"from":64,"to":805,"type":"dx"},
+  {"from":65,"to":807,"type":"dx"},
+  {"from":805,"to":72,"type":"wan"},
+  {"from":807,"to":75,"type":"wan"},
+  {"from":72,"to":2,"type":"wan"},
+  {"from":75,"to":2,"type":"wan"},
+
+  // DC3
+  {"from":66,"to":809,"type":"dx"},
+  {"from":67,"to":811,"type":"dx"},
+  {"from":809,"to":73,"type":"wan"},
+  {"from":811,"to":76,"type":"wan"},
+  {"from":73,"to":3,"type":"wan"},
+  {"from":76,"to":3,"type":"wan"},
+
+  // ─── MPLS backbone: via MPLS interfaces on each router ───
+  {"from":802,"to":806,"type":"mpls","_color":"#e040fb","_label":"DC1-A↔DC2-A"},
+  {"from":804,"to":808,"type":"mpls","_color":"#e040fb","_label":"DC1-B↔DC2-B"},
+  {"from":806,"to":810,"type":"mpls","_color":"#00bcd4","_label":"DC2-A↔DC3-A"},
+  {"from":808,"to":812,"type":"mpls","_color":"#00bcd4","_label":"DC2-B↔DC3-B"},
+  {"from":802,"to":810,"type":"mpls","_color":"#ff6d00","_label":"DC1-A↔DC3-A"},
+  {"from":804,"to":812,"type":"mpls","_color":"#ff6d00","_label":"DC1-B↔DC3-B"},
+
+  // Router ↔ MPLS interface connections
+  {"from":71,"to":802,"type":"wan"},
+  {"from":74,"to":804,"type":"wan"},
+  {"from":72,"to":806,"type":"wan"},
+  {"from":75,"to":808,"type":"wan"},
+  {"from":73,"to":810,"type":"wan"},
+  {"from":76,"to":812,"type":"wan"}
+]};
+nodes = _agentState.nodes;
+edges = _agentState.edges;
+
+log('═══ Cloud WAN — Single DXGW Topology ═══','info');
+log('','info');
+log('📋 Single DXGW-64520 (Global) with DX-CNE associations to all 3 regions','info');
+log('   All DCs connect through one DXGW via Transit VIFs at local colos','info');
+log('   DXGW attached to Hybrid Segment, shared with Production Segment','info');
+log('','info');
+log('📋 Topology: VPC → Prod Segment → Hybrid Segment → DXGW → Colo → Router → DC','info');
+log('   DC1 (Ashburn): Equinix DC2 + CoreSite VA1','info');
+log('   DC2 (Frankfurt): Equinix FR5 + Equinix LD5','info');
+log('   DC3 (Singapore): Equinix SG1 + Equinix SG2','info');
+log('','info');
+log('ℹ️ MPLS backbone between all DC routers for failover','info');
+log('ℹ️ ECMP between Router A and Router B per DC','info');
+
+</script>
+</body>
+</html>

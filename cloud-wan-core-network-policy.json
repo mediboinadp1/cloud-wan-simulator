@@ -1,0 +1,462 @@
+{
+  "version": "2025.11",
+  "core-network-configuration": {
+    "vpn-ecmp-support": true,
+    "asn-ranges": [
+      "64512-64520"
+    ],
+    "inside-cidr-blocks": [
+      "10.255.0.0/16"
+    ],
+    "edge-locations": [
+      { "location": "us-east-1", "asn": 64512 },
+      { "location": "eu-central-1", "asn": 64514 },
+      { "location": "ap-southeast-1", "asn": 64515 }
+    ]
+  },
+  "segments": [
+    {
+      "name": "production",
+      "description": "Production segment - Prod VPC attachments and TGW route table attachment (Scenario 1)",
+      "require-attachment-acceptance": true,
+      "isolate-attachments": false,
+      "edge-locations": ["us-east-1", "eu-central-1", "ap-southeast-1"]
+    },
+    {
+      "name": "hybrid",
+      "description": "Hybrid segment - DX Gateway attachments for on-premises connectivity (all scenarios)",
+      "require-attachment-acceptance": true,
+      "isolate-attachments": false,
+      "edge-locations": ["us-east-1", "eu-central-1", "ap-southeast-1"]
+    }
+  ],
+  "segment-actions": [
+    {
+      "action": "share",
+      "mode": "attachment-route",
+      "segment": "hybrid",
+      "share-with": ["production"]
+    },
+    {
+      "action": "share",
+      "mode": "attachment-route",
+      "segment": "production",
+      "share-with": ["hybrid"],
+      "routing-policy-names": ["filterRoutesToHybrid"],
+      "_comment": "Scenario 1: Apply outbound filter to drop TGW-originated routes (community 65000:1) when sharing prod→hybrid"
+    }
+  ],
+  "attachment-policies": [
+    {
+      "rule-number": 100,
+      "conditions": [
+        { "type": "tag-value", "operator": "equals", "key": "Environment", "value": "prod" }
+      ],
+      "action": { "association-method": "constant", "segment": "production" }
+    },
+    {
+      "rule-number": 200,
+      "conditions": [
+        { "type": "tag-value", "operator": "equals", "key": "Environment", "value": "hybrid" }
+      ],
+      "action": { "association-method": "constant", "segment": "hybrid" }
+    },
+    {
+      "rule-number": 999,
+      "conditions": [],
+      "action": { "association-method": "constant", "segment": "hybrid", "require-acceptance": true }
+    }
+  ],
+  "routing-policies": [
+    {
+      "routing-policy-number": 100,
+      "routing-policy-name": "tagTgwRoutes",
+      "routing-policy-description": "Scenario 1: Tag routes learned from existing TGW with community 65000:1",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-cidr",
+                "value": "0.0.0.0/0"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "add-community",
+              "value": "65000:1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 200,
+      "routing-policy-name": "filterRoutesToHybrid",
+      "routing-policy-description": "Scenario 1: Drop TGW-originated routes (community 65000:1) when sharing prod to hybrid",
+      "routing-policy-direction": "outbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "community-in-list",
+                "value": "65000:1"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "drop"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 300,
+      "routing-policy-name": "pathPreferenceDxgw65010",
+      "routing-policy-description": "Scenario 2: DXGW 65010 (DC1) — primary for DC1 prefixes, tertiary for DC2 and DC3",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc1Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "300"
+            }
+          }
+        },
+        {
+          "rule-number": 20,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc2Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "100"
+            }
+          }
+        },
+        {
+          "rule-number": 30,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc3Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "100"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 400,
+      "routing-policy-name": "pathPreferenceDxgw65011",
+      "routing-policy-description": "Scenario 2: DXGW 65011 (DC2) — secondary for DC1, primary for DC2, secondary for DC3",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc1Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "200"
+            }
+          }
+        },
+        {
+          "rule-number": 20,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc2Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "300"
+            }
+          }
+        },
+        {
+          "rule-number": 30,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc3Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "200"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 500,
+      "routing-policy-name": "pathPreferenceDxgw65012",
+      "routing-policy-description": "Scenario 2: DXGW 65012 (DC3) — tertiary for DC1, secondary for DC2, primary for DC3",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc1Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "100"
+            }
+          }
+        },
+        {
+          "rule-number": 20,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc2Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "200"
+            }
+          }
+        },
+        {
+          "rule-number": 30,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "prefix-in-prefix-list",
+                "value": "dc3Prefixes"
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "set-local-preference",
+              "value": "300"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 600,
+      "routing-policy-name": "replaceasndc1",
+      "routing-policy-description": "Scenario 3: Replace ASN 65000 from DC1 (DX) with 65550 to avoid loop detection at DC2",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "asn-in-as-path",
+                "value": 65000
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "replace-asn-list",
+              "value": [65550]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "routing-policy-number": 700,
+      "routing-policy-name": "replaceasndc2",
+      "routing-policy-description": "Scenario 3: Replace ASN 64512 (DC3 via metro) with 65552, and ASN 65000 (DC2) with 65551",
+      "routing-policy-direction": "inbound",
+      "routing-policy-rules": [
+        {
+          "rule-number": 10,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "asn-in-as-path",
+                "value": 64512
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "replace-asn-list",
+              "value": [65552]
+            }
+          }
+        },
+        {
+          "rule-number": 20,
+          "rule-definition": {
+            "match-conditions": [
+              {
+                "type": "asn-in-as-path",
+                "value": 65000
+              }
+            ],
+            "condition-logic": "and",
+            "action": {
+              "type": "replace-asn-list",
+              "value": [65551]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "attachment-routing-policy-rules": [
+    {
+      "rule-number": 100,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "TgwInbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["tagTgwRoutes"]
+      },
+      "_comment": "Scenario 1: Applied to TGW route table attachment in ap-southeast-2"
+    },
+    {
+      "rule-number": 200,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "dxgw65010inbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["pathPreferenceDxgw65010"]
+      },
+      "_comment": "Scenario 2: Applied to DXGW 65010 attachment (DC1, us-east-1)"
+    },
+    {
+      "rule-number": 300,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "dxgw65011inbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["pathPreferenceDxgw65011"]
+      },
+      "_comment": "Scenario 2: Applied to DXGW 65011 attachment (DC2, eu-central-1)"
+    },
+    {
+      "rule-number": 400,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "dxgw65012inbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["pathPreferenceDxgw65012"]
+      },
+      "_comment": "Scenario 2: Applied to DXGW 65012 attachment (DC3, ap-southeast-1)"
+    },
+    {
+      "rule-number": 500,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "dc1inbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["replaceasndc1"]
+      },
+      "_comment": "Scenario 3: Applied to DC1 DXGW attachment in ap-southeast-2"
+    },
+    {
+      "rule-number": 600,
+      "conditions": [
+        {
+          "type": "routing-policy-label",
+          "value": "dc2inbound"
+        }
+      ],
+      "action": {
+        "associate-routing-policies": ["replaceasndc2"]
+      },
+      "_comment": "Scenario 3: Applied to DC2 VPN attachment in us-west-2"
+    }
+  ],
+  "prefix-lists": {
+    "_comment": "Scenario 2: Managed prefix lists associated with core network. Created via aws ec2 create-managed-prefix-list, associated via aws networkmanager create-core-network-prefix-list-association",
+    "dc1Prefixes": {
+      "description": "DC1 originated prefixes",
+      "entries": ["10.1.0.0/16"],
+      "alias": "dc1Prefixes"
+    },
+    "dc2Prefixes": {
+      "description": "DC2 originated prefixes",
+      "entries": ["10.2.0.0/16"],
+      "alias": "dc2Prefixes"
+    },
+    "dc3Prefixes": {
+      "description": "DC3 originated prefixes",
+      "entries": ["10.3.0.0/16"],
+      "alias": "dc3Prefixes"
+    }
+  },
+  "network-function-groups": [],
+  "asn-replacement-summary": {
+    "_comment": "Scenario 3: ASN replacement mapping to resolve conflicts",
+    "DC1 (Direct Connect, ASN 65000)": "Replaced with 65550 — avoids loop detection at DC2",
+    "DC2 (Site-to-Site VPN, ASN 65000)": "Replaced with 65551 — avoids loop detection at DC1",
+    "DC3 (via DC2 metro fiber, ASN 64512)": "Replaced with 65552 — avoids conflict with ap-southeast-2 CNE ASN 64516"
+  },
+  "path-preference-matrix": {
+    "_comment": "Scenario 2: Local preference path selection matrix",
+    "10.1.0.0/16 (DC1)": { "1st (LP 300)": "DXGW 65010", "2nd (LP 200)": "DXGW 65011", "3rd (LP 100)": "DXGW 65012" },
+    "10.2.0.0/16 (DC2)": { "1st (LP 300)": "DXGW 65011", "2nd (LP 200)": "DXGW 65012", "3rd (LP 100)": "DXGW 65010" },
+    "10.3.0.0/16 (DC3)": { "1st (LP 300)": "DXGW 65012", "2nd (LP 200)": "DXGW 65011", "3rd (LP 100)": "DXGW 65010" }
+  }
+}
